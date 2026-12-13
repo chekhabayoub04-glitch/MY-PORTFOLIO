@@ -1,9 +1,8 @@
 /* ============================================================
-   Selected work: a horizontal row of phones. The centred phone is
-   larger and stands in the gold light; the others step back.
-   Scale/opacity come from carousel.js; without JS it is a plain
-   scroll-snap row of links. The centred phone scrolls through the
-   whole site (.tour), slice by slice.
+   Selected work: a ring of 3D phones. The front one stands in the
+   gold light and scrolls through its whole site (.tour); the others
+   turn away beside it. carousel.js places them (.is-3d); without JS
+   it is a plain scroll-snap row of links.
 ============================================================ */
 
 .carousel { position: relative; padding-bottom: clamp(56px, 9vh, 104px); }
@@ -20,19 +19,31 @@
   margin: 0; padding: 36px calc(50% - var(--card-w) / 2) 40px; list-style: none;
   overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; scrollbar-width: none;
-  cursor: grab;
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
 }
 .carousel-track::-webkit-scrollbar { display: none; }
-.carousel.is-dragging .carousel-track { scroll-snap-type: none; cursor: grabbing; }
-/* While the row glides by itself, snapping would fight it */
-.carousel.is-auto .carousel-track { scroll-snap-type: none; }
-.carousel.is-dragging .phone-link { pointer-events: none; }
 
-.phone-card {
-  flex: 0 0 var(--card-w); scroll-snap-align: center;
-  transform-origin: 50% 40%; will-change: transform, opacity;
+.phone-card { flex: 0 0 var(--card-w); scroll-snap-align: center; }
+
+/* With JS: every card in the same cell, moved by transforms. Vertical swipes
+   belong to the page (pan-y), sideways ones turn the ring. */
+.is-3d .carousel-track {
+  display: grid; justify-items: center; padding-inline: 0; cursor: grab;
+  margin-inline: calc(var(--gutter) * -1);   /* to the edges of the screen */
+  overflow: hidden; overflow: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
+.is-3d.is-dragging .carousel-track { cursor: grabbing; }
+.is-3d .phone-card { grid-area: 1 / 1; width: var(--card-w); }
+.is-3d .phone-link { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+.is-3d.is-near .phone-card:not(.is-far), .is-3d.is-near .phone-card:not(.is-far) .phone { will-change: transform, opacity; }
+.is-far { pointer-events: none; }
+.is-far .phone-plate { display: none; }
+.is-3d .phone { transform-style: preserve-3d; }
+/* the edge of the phone: metal plates behind the glass; the last one casts the shadow */
+.phone-plate {
+  position: absolute; inset: 0; border-radius: inherit; transform: translateZ(-5px);
+  background: linear-gradient(100deg, #8d9199, #3b3e45 18%, #26282d 50%, #3b3e45 82%, #8d9199);
+}
+.phone-plate--back { transform: translateZ(-10px); background: linear-gradient(100deg, #5d6068, #24262b 20%, #17181b 50%, #24262b 80%, #5d6068); box-shadow: 0 16px 32px rgba(0, 0, 0, .45), 0 40px 80px rgba(0, 0, 0, .65); }
 .phone-link { display: block; color: inherit; text-decoration: none; border-radius: 40px; outline: none; }
 .phone-link:focus-visible .phone { outline: 2px solid var(--signal); outline-offset: 6px; }
 
@@ -56,7 +67,8 @@
 .phone-link:active .phone { scale: .97; }
 .phone-screen { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 31px; background: var(--asphalt); }
 .phone-shot { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; -webkit-user-drag: none; user-select: none; }
-.phone-card.is-active .phone { box-shadow: inset 0 0 0 1px rgba(255, 225, 140, .5), inset 0 0 0 3px #08090a, 0 16px 32px rgba(0, 0, 0, .45), 0 44px 90px rgba(0, 0, 0, .7); }
+.is-3d .phone { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 0 0 3px #08090a; }
+.is-3d .phone-card.is-active .phone { box-shadow: inset 0 0 0 1px rgba(255, 225, 140, .55), inset 0 0 0 3px #08090a; }
 /* A hairline keeps light screenshots from bleeding into the frame */
 .phone-card .phone-screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); pointer-events: none; }
 
@@ -72,6 +84,8 @@
 
 /* above the phone's shadow, which would dim the name */
 .phone-meta { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; margin-top: 22px; text-align: center; }
+.phone-meta { transition: opacity .3s var(--ease); }
+.is-side .phone-meta { opacity: 0; }
 .phone-name { font: 700 clamp(1.375rem, 1.1rem + .8vw, 1.75rem)/1.1 var(--f-display); color: var(--fog); }
 :lang(ar) .phone-name { font-weight: 600; }
 .phone-type, .phone-city { color: var(--ash); font-size: .9375rem; }
@@ -95,13 +109,12 @@
   border: 1px solid rgba(236, 234, 229, .28); background: rgba(0, 0, 0, .4); color: var(--fog);
   transition: border-color .2s, color .2s, scale .2s var(--ease);
 }
-.carousel-arrow:active:not(:disabled) { scale: .96; }
+.carousel-arrow:active { scale: .96; }
 .carousel-arrow:hover { border-color: var(--signal); color: var(--signal); }
-.carousel-arrow:disabled { opacity: .35; cursor: default; border-color: rgba(236, 234, 229, .28); color: var(--fog); }
 .carousel-arrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 [dir="rtl"] .carousel-arrow svg { transform: scaleX(-1); }
 .carousel-arrow:focus-visible, .carousel-dot:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-@media (hover: none) { .carousel-arrow[data-dir] { display: none; } .carousel-track { cursor: auto; } }
+@media (hover: none) { .carousel-arrow[data-dir] { display: none; } }
 
 /* 6 px marks inside 40 px targets; the current one stretches */
 .carousel-dots { display: flex; }
