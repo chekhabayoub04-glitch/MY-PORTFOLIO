@@ -389,7 +389,8 @@ body.has-lens .lens, body.has-lens .lens-bead { opacity: 1; }
   border-radius: var(--radius); background: var(--coal); border: 1px solid rgba(255, 255, 255, .06);
   transition: border-color .3s ease, transform .5s var(--ease);
 }
-.service:hover { border-color: rgba(255, 215, 0, .4); transform: translateY(-4px); }
+.service--static { cursor: default; }
+.service:not(.service--static):hover { border-color: rgba(255, 215, 0, .4); transform: translateY(-4px); }
 .service-num { font-family: var(--f-power); font-size: .9rem; color: var(--gold); }
 .service h3 { font-family: var(--f-display); font-weight: 400; font-size: 2.2rem; line-height: .95; color: #fff; }
 .service p { color: var(--muted); font-size: .95rem; }
