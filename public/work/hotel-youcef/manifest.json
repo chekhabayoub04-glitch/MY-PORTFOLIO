@@ -1,6 +1,6 @@
 {
   "url": "https://hotelyoucefkhenchela.com/",
-  "captured": "2026-11-12",
+  "captured": "2026-12-12",
   "images": {
     "desktop-first": {
       "w": 1600,
@@ -16,10 +16,10 @@
     },
     "gallery-1": {
       "w": 1600,
-      "h": 1660,
+      "h": 1677,
       "sm": {
         "w": 800,
-        "h": 830
+        "h": 839
       }
     },
     "mobile-first": {
@@ -36,10 +36,10 @@
     },
     "gallery-2": {
       "w": 780,
-      "h": 1824,
+      "h": 1800,
       "sm": {
         "w": 390,
-        "h": 912
+        "h": 900
       }
     },
     "gallery-3": {
@@ -79,6 +79,24 @@
       "file": "gallery-4",
       "kind": "booking",
       "viewport": "mobile"
+    }
+  ],
+  "tour": [
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 2822
     }
   ]
 }

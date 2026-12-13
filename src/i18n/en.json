@@ -23,7 +23,7 @@
     "beats": [
       {
         "title": "Websites that book clients",
-        "proof": "Websites for clinics, gyms and real estate, built for phones first."
+        "proof": "Websites for clinics, gyms and hotels, built for phones first."
       },
       {
         "title": "Ads and visuals that stop the scroll",
@@ -50,7 +50,9 @@
     "prev": "Previous project",
     "next": "Next project",
     "webTitle": "Web development",
-    "webLede": "Websites I designed and built. Stop on one and tap it to open the project."
+    "webLede": "Websites I designed and built. Each phone scrolls through the whole site. Tap one to open the project.",
+    "open": "Open the project",
+    "pause": "Pause the movement"
   },
   "portal": {
     "back": "Selected work",

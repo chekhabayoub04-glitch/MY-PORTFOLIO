@@ -1,6 +1,6 @@
 {
   "url": "https://chekhabayoub11-ops.github.io/dr.badis/",
-  "captured": "2026-10-29",
+  "captured": "2026-12-12",
   "images": {
     "desktop-first": {
       "w": 1600,
@@ -12,14 +12,14 @@
     },
     "desktop-full": {
       "w": 1600,
-      "h": 3028
+      "h": 3057
     },
     "gallery-1": {
       "w": 1600,
-      "h": 908,
+      "h": 937,
       "sm": {
         "w": 800,
-        "h": 454
+        "h": 469
       }
     },
     "mobile-first": {
@@ -36,10 +36,10 @@
     },
     "gallery-2": {
       "w": 780,
-      "h": 2946,
+      "h": 1688,
       "sm": {
         "w": 390,
-        "h": 1473
+        "h": 844
       }
     },
     "gallery-3": {
@@ -52,10 +52,10 @@
     },
     "gallery-4": {
       "w": 780,
-      "h": 1466,
+      "h": 1570,
       "sm": {
         "w": 390,
-        "h": 733
+        "h": 785
       }
     }
   },
@@ -79,6 +79,16 @@
       "file": "gallery-4",
       "kind": "about",
       "viewport": "mobile"
+    }
+  ],
+  "tour": [
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3266
     }
   ]
 }

@@ -23,7 +23,7 @@
     "beats": [
       {
         "title": "Des sites qui ramènent des clients",
-        "proof": "Des sites pour cliniques, salles de sport et immobilier, pensés d'abord pour le mobile."
+        "proof": "Des sites pour cliniques, salles de sport et hôtels, pensés d'abord pour le mobile."
       },
       {
         "title": "Des pubs et des visuels qui arrêtent le scroll",
@@ -50,7 +50,9 @@
     "prev": "Projet précédent",
     "next": "Projet suivant",
     "webTitle": "Développement web",
-    "webLede": "Des sites que j'ai conçus et développés. Arrêtez-vous sur l'un d'eux et touchez-le pour ouvrir le projet."
+    "webLede": "Des sites que j'ai conçus et développés. Chaque téléphone fait défiler le site entier. Touchez-en un pour ouvrir le projet.",
+    "open": "Ouvrir le projet",
+    "pause": "Mettre le défilement en pause"
   },
   "portal": {
     "back": "Projets choisis",

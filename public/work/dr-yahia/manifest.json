@@ -1,6 +1,6 @@
 {
   "url": "https://chekhabayoub11-ops.github.io/dr.213/",
-  "captured": "2026-10-29",
+  "captured": "2026-12-12",
   "images": {
     "desktop-first": {
       "w": 1600,
@@ -79,6 +79,36 @@
       "file": "gallery-4",
       "kind": "menu",
       "viewport": "mobile"
+    }
+  ],
+  "tour": [
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 1320
     }
   ]
 }

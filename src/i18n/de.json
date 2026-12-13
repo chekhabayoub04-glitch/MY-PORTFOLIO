@@ -23,7 +23,7 @@
     "beats": [
       {
         "title": "Websites, die Termine bringen",
-        "proof": "Websites für Kliniken, Fitnessstudios und Immobilien, zuerst fürs Handy gebaut."
+        "proof": "Websites für Kliniken, Fitnessstudios und Hotels, zuerst fürs Handy gebaut."
       },
       {
         "title": "Anzeigen und Grafiken, die das Scrollen stoppen",
@@ -50,7 +50,9 @@
     "prev": "Vorheriges Projekt",
     "next": "Nächstes Projekt",
     "webTitle": "Webentwicklung",
-    "webLede": "Websites, die ich gestaltet und entwickelt habe. Bleiben Sie bei einer stehen und tippen Sie darauf, um das Projekt zu öffnen."
+    "webLede": "Websites, die ich gestaltet und entwickelt habe. Jedes Handy scrollt durch die ganze Website. Tippen Sie auf eine, um das Projekt zu öffnen.",
+    "open": "Projekt öffnen",
+    "pause": "Bewegung anhalten"
   },
   "portal": {
     "back": "Ausgewählte Arbeiten",

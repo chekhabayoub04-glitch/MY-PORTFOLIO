@@ -6,12 +6,16 @@
     "audience: clinic | gym | school | business, picks the portal's closing question.",
     "Copy fields are { en, fr, ar }. Problem, solution, results and testimonial are written by Ayoub only.",
     "capture: what scripts/capture-projects.mjs shoots for the gallery (mobile unless viewport says otherwise).",
-    "  scrollTo: a CSS selector to shoot as a section; click: a selector to tap first (e.g. the mobile menu)."
+    "  scrollTo: a CSS selector to shoot as a section; click: a selector to tap first (e.g. the mobile menu).",
+    "captureCss: styles added only while the site is shot.",
+    "Screenshots are always in English. captureUrl: the site's English address, when it has one.",
+    "  A site without an English version is translated while it is shot, from scripts/capture-en/<slug>.json."
   ],
   "projects": [
     {
       "slug": "hotel-youcef",
       "url": "https://hotelyoucefkhenchela.com/",
+      "captureUrl": "https://hotelyoucefkhenchela.com/en/",
       "showClientName": "TODO",
       "name": { "en": "Hotel Youcef", "fr": "Hôtel Youcef", "ar": "فندق يوسف", "de": "Hotel Youcef" },
       "type": { "en": "Hotel", "fr": "Hôtel", "ar": "فندق", "de": "Hotel" },
@@ -157,6 +161,7 @@
     {
       "slug": "dr-badis",
       "url": "https://chekhabayoub11-ops.github.io/dr.badis/",
+      "captureCss": "@media (max-width: 600px) { header nav ul { flex-wrap: nowrap !important; gap: 18px !important; padding: 0 !important; } header nav li { margin: 0 !important; } }",
       "showClientName": "TODO",
       "name": { "en": "Dr Badis", "fr": "Dr Badis", "ar": "د. باديس", "de": "Dr Badis" },
       "type": { "en": "Family medicine clinic", "fr": "Cabinet de médecine générale", "ar": "عيادة الطب العام", "de": "Hausarztpraxis" },
@@ -267,64 +272,6 @@
           "kind": "schedule",
           "viewport": "desktop",
           "scrollTo": "#schedule"
-        }
-      ]
-    },
-    {
-      "slug": "new-vession-promotion",
-      "url": "https://chekhabayoub04-glitch.github.io/new-vession-promition-/",
-      "showClientName": "TODO",
-      "name": { "en": "New Vession Promotion", "fr": "New Vession Promotion", "ar": "New Vession Promotion", "de": "New Vession Promotion" },
-      "type": { "en": "Real estate", "fr": "Immobilier", "ar": "عقارات", "de": "Immobilien" },
-      "audience": "business",
-      "year": "TODO",
-      "deliveryTime": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
-      "services": [
-        "website"
-      ],
-      "accent": "TODO",
-      "problem": { "en": [ "TODO", "TODO", "TODO" ], "fr": [ "TODO", "TODO", "TODO" ], "ar": [ "TODO", "TODO", "TODO" ], "de": [ "TODO", "TODO", "TODO" ] },
-      "solution": [
-        {
-          "icon": "building",
-          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
-          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
-        },
-        {
-          "icon": "phone",
-          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
-          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
-        },
-        {
-          "icon": "map",
-          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
-          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
-        },
-        {
-          "icon": "search",
-          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
-          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
-        }
-      ],
-      "results": [],
-      "testimonial": null,
-      "capture": [
-        {
-          "kind": "listings",
-          "scrollTo": "#properties"
-        },
-        {
-          "kind": "booking",
-          "scrollTo": "#contact"
-        },
-        {
-          "kind": "menu",
-          "click": ".nav-toggle"
-        },
-        {
-          "kind": "listings",
-          "viewport": "desktop",
-          "scrollTo": "#properties"
         }
       ]
     },

@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 import { WEB3FORMS_KEY } from './src/config.js';
 import { fillCounts } from './src/site/counts.mjs';
 import { createRenderer } from './src/site/render.mjs';
-import { LANGS, SITE, carousel, loadProjects, portalBlocks, portalPath, portalVars, sitemap, todoReport } from './src/site/work.mjs';
+import { LANGS, SITE, carousel, carouselDots, loadProjects, portalBlocks, portalPath, portalVars, sitemap, todoReport } from './src/site/work.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const r = (...p) => resolve(root, ...p);
@@ -47,7 +47,7 @@ function writePages() {
         wa: `https://wa.me/213658030536?text=${encodeURIComponent(t.wa.text)}`,
         web3forms: WEB3FORMS_KEY,
       },
-      blocks: { carousel: carousel(projects, lang, t) },
+      blocks: { carousel: carousel(projects, lang, t), carouselDots: carouselDots(projects, lang) },
     }), { lang, t, root }), `src/pages/home.html + src/i18n/${lang}.json`);
 
     projects.forEach((p, i) => {

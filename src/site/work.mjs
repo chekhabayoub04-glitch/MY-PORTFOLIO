@@ -55,12 +55,17 @@ export function carousel(projects, lang, t) {
           <li class="phone-card" data-slug="${p.slug}" style="--i:${i}">
             <a class="phone-link" href="${portalPath(p.slug, lang)}">
               <span class="phone"><span class="phone-screen">${picture(p.slug, 'mobile-first', img, {
-                alt: shotAlt(t, p, lang, t.portal.alt.home, 'mobile'), sizes: '(min-width: 1024px) 280px, 64vw', cls: 'phone-shot',
-              })}</span></span>
-              <span class="phone-meta"><span class="phone-name">${escape(p.name[lang])}</span><span class="phone-type">${escape(p.type[lang])}</span></span>
+                alt: shotAlt(t, p, lang, t.portal.alt.home, 'mobile'), sizes: '(min-width: 480px) 330px, 70vw', cls: 'phone-shot',
+              })}<span class="tour" data-slices="${(p.manifest.tour || []).map(s => `${s.w}x${s.h}`).join(' ')}" aria-hidden="true"></span></span></span>
+              <span class="phone-meta"><span class="phone-name">${escape(p.name[lang])}</span><span class="phone-type">${escape(p.type[lang])}</span><span class="phone-open">${escape(t.work.open)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span>
             </a>
           </li>`;
   }).join('');
+}
+
+// One dot per project, between the arrows
+export function carouselDots(projects, lang) {
+  return projects.map((p, i) => `<button class="carousel-dot" type="button" data-index="${i}" aria-label="${escape(p.name[lang])}"><span></span></button>`).join('');
 }
 
 // ── Portal blocks ────────────────────────────────────────────

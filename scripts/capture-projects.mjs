@@ -7,11 +7,14 @@
 //   mobile-first,  mobile-full  (390×844 @2x, max 780 px wide)
 //   (full pages are WebP only, cropped to the first 6000 px: they only feed the
 //    auto-scroll preview; everything else is AVIF + WebP)
+//   tour-N                       the whole mobile page in slices, for the home carousel
 //   gallery-N                    sections from the project's "capture" list
 //   og.jpg                       1200×630 share image
 //   manifest.json                every file with its size (for width/height attributes)
+// Every shot is in English: projects[].captureUrl, or the words in
+// scripts/capture-en/<slug>.json put in place of the site's own while it is shot.
 // Images are .webp (q80); first screens, gallery shots and OG also get .avif.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -28,11 +31,13 @@ const VIEWPORTS = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, maxWidth: 780 },
 };
 const FULL_MAX = 6000;      // full-page previews stop here (output px)
+const TOUR = { width: 600, slice: 2400 };   // output px wide, CSS px per slice
 
 // Freeze motion, show scroll-revealed content, hide cookie banners and chat bubbles
 const CLEAN_CSS = `
   *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important;
-    transition: none !important; scroll-behavior: auto !important; caret-color: transparent !important; }
+    transition: none !important; scroll-behavior: auto !important; caret-color: transparent !important;
+    content-visibility: visible !important; }
   [data-aos], .reveal, .reveal-up, .fade-in, .fade-up, .animate-on-scroll, [class*="reveal"] {
     opacity: 1 !important; transform: none !important; visibility: visible !important; }
   [id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i],
@@ -41,9 +46,47 @@ const CLEAN_CSS = `
   iframe[src*="tawk"], iframe[src*="crisp"], iframe[src*="intercom"] { display: none !important; }
 `;
 
-async function prepare(page, url, mobile) {
+// Puts the English words in place and turns the page left-to-right. Runs again
+// before each shot: a site's own scripts may write Arabic back.
+async function english(page, words) {
+  if (!words) return;
+  const left = await page.evaluate(words => {
+    const clean = s => s.replace(/\s+/g, ' ').trim();
+    const arabic = /[\u0600-\u06ff]/;
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+    document.querySelectorAll('[dir="rtl"]').forEach(el => { el.dir = 'ltr'; });
+    // Right-to-left written into the site's CSS: the same, and its "back" arrows
+    // then point forward
+    for (const el of [document.documentElement, ...document.body.querySelectorAll('*'), document.body]) {
+      if (getComputedStyle(el).direction === 'rtl') el.style.setProperty('direction', 'ltr', 'important');
+      if (getComputedStyle(el).textAlign === 'right') el.style.setProperty('text-align', 'left', 'important');
+    }
+    document.querySelectorAll('svg:has(use[href$="#i-arrow"]), svg:has(path[d^="M19 12H5m6-6"]), .fa-arrow-left, .fa-chevron-left')
+      .forEach(el => { el.style.scale = '-1 1'; });
+    const missing = new Set();
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      if (/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName) || !arabic.test(n.data)) continue;
+      const key = clean(n.data);
+      if (words[key] == null) { missing.add(key); continue; }
+      n.data = n.data.match(/^\s*/)[0] + words[key] + n.data.match(/\s*$/)[0];
+    }
+    for (const el of document.querySelectorAll('[placeholder], input[value]')) {
+      for (const a of ['placeholder', 'value']) {
+        const key = clean(el.getAttribute(a) || '');
+        if (arabic.test(key) && words[key]) el.setAttribute(a, words[key]);
+      }
+    }
+    return [...missing];
+  }, words);
+  if (left.length) console.warn(`  not translated: ${left.join(' | ')}`);
+}
+
+async function prepare(page, url, mobile, words, css = '') {
   await page.goto(url, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.addStyleTag({ content: CLEAN_CSS + (mobile ? 'html, body { overflow-x: clip !important; }' : '') });
+  await page.addStyleTag({ content: CLEAN_CSS + (mobile ? 'html, body { overflow-x: clip !important; }' : '') + css });
+  await english(page, words);
   await page.evaluate(() => document.fonts?.ready);
   // Intros and preloaders: full-screen fixed layers on top of the page
   await wait(1500);
@@ -69,6 +112,32 @@ async function prepare(page, url, mobile) {
     new Promise(r => setTimeout(r, 5000)),
   ]));
   await wait(800);
+  await english(page, words);
+}
+
+// The whole page, top to bottom, in slices: one tall image would be too big for
+// a phone's memory (and for WebP)
+async function tour(page, dir, manifest) {
+  // Bars fixed to the bottom of the screen would land in the middle of the page;
+  // and the page ends with its footer
+  const height = await page.evaluate(() => {
+    for (const el of document.querySelectorAll('body *')) {
+      if (getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().top > innerHeight / 2) el.style.setProperty('display', 'none', 'important');
+    }
+    const all = document.documentElement.scrollHeight;
+    const foot = [...document.querySelectorAll('footer')].pop()?.getBoundingClientRect();
+    const end = foot ? Math.ceil(foot.bottom + scrollY) : all;
+    return end > all * .8 && end < all ? end : all;
+  });
+  const width = page.viewportSize().width;
+  manifest.tour = [];
+  for (let y = 0, n = 1; y < height; y += TOUR.slice, n++) {
+    const clip = { x: 0, y, width, height: Math.min(TOUR.slice, height - y) };
+    const { data, info } = await sharp(await page.screenshot({ fullPage: true, clip }))
+      .resize(TOUR.width).webp({ quality: 74, effort: 5 }).toBuffer({ resolveWithObject: true });
+    writeFileSync(`${dir}/tour-${n}.webp`, data);
+    manifest.tour.push({ w: info.width, h: info.height });
+  }
 }
 
 // Finds a section by meaning when the project has no selector for it
@@ -148,15 +217,19 @@ for (const project of projects) {
   if (only.length && !only.includes(project.slug)) continue;
   const dir = resolve(root, 'public/work', project.slug);
   mkdirSync(dir, { recursive: true });
+  const dict = resolve(root, `scripts/capture-en/${project.slug}.json`);
+  const words = existsSync(dict) ? JSON.parse(readFileSync(dict, 'utf8')) : null;
+  readdirSync(dir).filter(f => f.startsWith('tour-')).forEach(f => rmSync(`${dir}/${f}`));
   const manifest = { url: project.url, captured: new Date().toISOString().slice(0, 10), images: {}, gallery: [] };
   let n = 0;
   try {
     for (const [vp, opts] of Object.entries(VIEWPORTS)) {
-      const ctx = await browser.newContext({ ...opts, reducedMotion: 'reduce' });
+      const ctx = await browser.newContext({ ...opts, reducedMotion: 'reduce', locale: 'en-US' });
       const page = await ctx.newPage();
-      await prepare(page, project.url, vp === 'mobile');
+      await prepare(page, project.captureUrl || project.url, vp === 'mobile', words, project.captureCss);
       await save(await page.screenshot(), `${dir}/${vp}-first`, opts.maxWidth, manifest.images, `${vp}-first`);
       await save(await page.screenshot({ fullPage: true }), `${dir}/${vp}-full`, opts.maxWidth, manifest.images, `${vp}-full`, { full: true });
+      if (vp === 'mobile') await tour(page, dir, manifest);
 
       for (const shot of project.capture || []) {
         if ((shot.viewport || 'mobile') !== vp) continue;
@@ -169,6 +242,7 @@ for (const project of projects) {
             // a click from script, so a covering layer can't swallow it
             await page.locator(target).first().evaluate(el => el.click());
             await wait(700);
+            await english(page, words);
             buffer = await page.screenshot();
             await page.locator(target).first().evaluate(el => el.click()).catch(() => {});
           } else {
