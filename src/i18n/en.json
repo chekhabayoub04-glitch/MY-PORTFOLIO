@@ -248,10 +248,10 @@
     },
     "about": {
       "title": "Trained in language, fluent in pixels",
-      "lede": "Background in Spanish language and literature, University of Algiers 2. It taught me how a story is built: rhythm, tension, the one word that lands. Now I write it in layouts, code, colour and motion.",
+      "lede": "Now in my second year of German language studies at the University of Algiers 2. Language taught me how a story is built: rhythm, tension, the one word that lands. Now I write it in layouts, code, colour and motion.",
       "uniName": "University of Algiers 2",
       "uniPlace": "Abou El Kacem Saadallah, Bouzareah, Algiers",
-      "uniStudy": "Spanish language and literature",
+      "uniStudy": "German language, second year (in progress)",
       "uniAlt": "University of Algiers 2, Abou El Kacem Saadallah campus in Bouzareah",
       "note": "A public university in Bouzareah, founded in 2009 when the University of Algiers was divided into three.",
       "stats": {
@@ -265,7 +265,8 @@
         "Arabic",
         "Spanish",
         "French",
-        "English"
+        "English",
+        "German"
       ],
       "toolkit": "The toolkit"
     },

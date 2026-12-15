@@ -1,7 +1,8 @@
 // Hero: the name and the badge.
-// The opening screen holds while three.js and the badge textures load (a
-// few hundred KB, after the words have painted), then lifts: the name's
-// lines rise, the words follow, and the card swings in on its strap.
+// The opening screen plays its minimum while three.js and the badge textures
+// load (a few hundred KB), then lifts: the name's lines rise and the words
+// follow. The card swings in on its strap as soon as it is ready, so a slow
+// network never holds the words back.
 // Reduced motion, no WebGL, or a failed load: the card is a still picture.
 // Lenis smooths the wheel on desktop.
 import gsap from 'gsap';
@@ -28,17 +29,15 @@ export function initHero({ onLenis } = {}) {
     return;
   }
 
-  // The badge loads behind the opening screen; the screen waits for it (up to its MAX)
-  let ready = 0, live = null;
+  let live = null;
   const badge = import('./badge.js').then(async ({ webglOK, createBadge }) => {
     if (!webglOK()) throw new Error('no WebGL');
     live = await createBadge({
       canvas: $('.badge-canvas', hero), area: hero, rtl: root.dir === 'rtl',
-      onReady: () => { ready = 1; },
     });
-  }).catch(err => { console.warn('Badge: showing the picture.', err); ready = 1; still(); });
+  }).catch(err => { console.warn('Badge: showing the picture.', err); still(); });
 
-  runIntro(() => ready).then(async () => {
+  runIntro(() => 1).then(async () => {
     root.classList.add('hero-in');
     revealName();
     await badge;

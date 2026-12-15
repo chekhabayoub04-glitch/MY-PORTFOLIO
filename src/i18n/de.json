@@ -248,10 +248,10 @@
     },
     "about": {
       "title": "Sprachlich geschult, fließend in Pixeln",
-      "lede": "Ausbildung in spanischer Sprache und Literatur, Universität Algier 2. Dort habe ich gelernt, wie eine Geschichte gebaut wird: Rhythmus, Spannung, das eine Wort, das trifft. Heute schreibe ich sie mit Layouts, Code, Farbe und Bewegung.",
+      "lede": "Ich studiere Deutsch im zweiten Studienjahr an der Universität Algier 2. Die Sprache hat mich gelehrt, wie eine Geschichte gebaut wird: Rhythmus, Spannung, das eine Wort, das trifft. Heute schreibe ich sie mit Layouts, Code, Farbe und Bewegung.",
       "uniName": "Universität Algier 2",
       "uniPlace": "Abou El Kacem Saadallah, Bouzaréah, Algier",
-      "uniStudy": "Spanische Sprache und Literatur",
+      "uniStudy": "Deutsche Sprache, 2. Studienjahr (laufend)",
       "uniAlt": "Universität Algier 2, Campus Abou El Kacem Saadallah in Bouzaréah",
       "note": "Eine staatliche Universität in Bouzaréah, gegründet 2009, als die Universität Algier in drei Universitäten geteilt wurde.",
       "stats": {
@@ -265,7 +265,8 @@
         "Arabisch",
         "Spanisch",
         "Französisch",
-        "Englisch"
+        "Englisch",
+        "Deutsch"
       ],
       "toolkit": "Meine Werkzeuge"
     },

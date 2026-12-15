@@ -248,10 +248,10 @@
     },
     "about": {
       "title": "Formé aux langues, à l'aise avec les pixels",
-      "lede": "Formation en langue et littérature espagnoles, Université d'Alger 2. Elle m'a appris comment se construit une histoire : le rythme, la tension, le mot juste. Aujourd'hui, je l'écris en mises en page, en code, en couleurs et en mouvement.",
+      "lede": "En deuxième année de langue allemande à l'Université d'Alger 2. La langue m'a appris comment se construit une histoire : le rythme, la tension, le mot juste. Aujourd'hui, je l'écris en mises en page, en code, en couleurs et en mouvement.",
       "uniName": "Université d'Alger 2",
       "uniPlace": "Abou El Kacem Saadallah, Bouzaréah, Alger",
-      "uniStudy": "Langue et littérature espagnoles",
+      "uniStudy": "Langue allemande, 2e année (en cours)",
       "uniAlt": "Université d'Alger 2, campus Abou El Kacem Saadallah à Bouzaréah",
       "note": "Une université publique à Bouzaréah, fondée en 2009 lorsque l'Université d'Alger a été divisée en trois.",
       "stats": {
@@ -265,7 +265,8 @@
         "Arabe",
         "Espagnol",
         "Français",
-        "Anglais"
+        "Anglais",
+        "Allemand"
       ],
       "toolkit": "Mes outils"
     },
