@@ -77,11 +77,11 @@
 /* The whole site, moved by carousel.js */
 .tour { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .35s var(--ease); }
 .tour.is-on { opacity: 1; transition-duration: .6s; }
-.tour-page { display: block; }
+.tour-page { position: relative; display: block; }
 .tour.is-on .tour-page { will-change: transform; }
-.tour-page img { display: block; width: 100%; height: auto; -webkit-user-drag: none; user-select: none; }
-/* slices overlap by a pixel, so no seam shows between them */
-.tour-page img + img { margin-top: -1px; }
+/* each slice at its own top (tour.js), so hiding the far ones moves nothing */
+.tour-page img { position: absolute; left: 0; display: block; width: 100%; height: auto; -webkit-user-drag: none; user-select: none; }
+.tour-page img[hidden] { display: none; }
 .tour-thumb { position: absolute; top: 34px; right: 4px; width: 3px; height: 44px; border-radius: 3px; background: rgba(140, 144, 150, .75); }
 
 /* above the phone's shadow, which would dim the name */
