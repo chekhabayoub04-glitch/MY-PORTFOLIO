@@ -112,6 +112,10 @@ async function prepare(page, url, mobile, words, css = '') {
     new Promise(r => setTimeout(r, 5000)),
   ]));
   await wait(800);
+  // Count-up numbers that reduced motion left at 0 show their final value
+  await page.evaluate(() => document.querySelectorAll('[data-count]').forEach(el => {
+    if (/^\s*0\s*$/.test(el.textContent) && /^[\d.,]+$/.test(el.dataset.count)) el.textContent = el.dataset.count;
+  }));
   await english(page, words);
 }
 

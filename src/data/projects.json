@@ -43,6 +43,51 @@
       ]
     },
     {
+      "slug": "islam-hamma",
+      "url": "https://islamhamma.com/",
+      "showClientName": "TODO",
+      "name": { "en": "Islam Hamma", "fr": "Islam Hamma", "ar": "إسلام حمة", "de": "Islam Hamma" },
+      "type": { "en": "Personal brand", "fr": "Marque personnelle", "ar": "علامة شخصية", "de": "Personal Brand" },
+      "audience": "business",
+      "year": "TODO",
+      "deliveryTime": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
+      "services": [
+        "website"
+      ],
+      "accent": "TODO",
+      "problem": { "en": [ "TODO", "TODO", "TODO" ], "fr": [ "TODO", "TODO", "TODO" ], "ar": [ "TODO", "TODO", "TODO" ], "de": [ "TODO", "TODO", "TODO" ] },
+      "solution": [
+        {
+          "icon": "calendar",
+          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
+          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
+        },
+        {
+          "icon": "phone",
+          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
+          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
+        },
+        {
+          "icon": "chart",
+          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
+          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
+        },
+        {
+          "icon": "search",
+          "title": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" },
+          "text": { "en": "TODO", "fr": "TODO", "ar": "TODO", "de": "TODO" }
+        }
+      ],
+      "results": [],
+      "testimonial": null,
+      "capture": [
+        { "kind": "expertise", "scrollTo": "#expertise" },
+        { "kind": "case", "scrollTo": "#case-study" },
+        { "kind": "menu", "click": ".nav__toggle" },
+        { "kind": "work", "viewport": "desktop", "scrollTo": "#work" }
+      ]
+    },
+    {
       "slug": "dr-yahia",
       "url": "https://chekhabayoub11-ops.github.io/dr.213/",
       "showClientName": "TODO",

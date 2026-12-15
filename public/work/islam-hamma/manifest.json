@@ -1,0 +1,118 @@
+{
+  "url": "https://islamhamma.com/",
+  "captured": "2026-12-15",
+  "images": {
+    "desktop-first": {
+      "w": 1600,
+      "h": 1000,
+      "sm": {
+        "w": 800,
+        "h": 500
+      }
+    },
+    "desktop-full": {
+      "w": 1600,
+      "h": 6000
+    },
+    "gallery-1": {
+      "w": 1600,
+      "h": 1529,
+      "sm": {
+        "w": 800,
+        "h": 765
+      }
+    },
+    "mobile-first": {
+      "w": 780,
+      "h": 1688,
+      "sm": {
+        "w": 390,
+        "h": 844
+      }
+    },
+    "mobile-full": {
+      "w": 780,
+      "h": 6000
+    },
+    "gallery-2": {
+      "w": 780,
+      "h": 2484,
+      "sm": {
+        "w": 390,
+        "h": 1242
+      }
+    },
+    "gallery-3": {
+      "w": 780,
+      "h": 3018,
+      "sm": {
+        "w": 390,
+        "h": 1509
+      }
+    },
+    "gallery-4": {
+      "w": 780,
+      "h": 1688,
+      "sm": {
+        "w": 390,
+        "h": 844
+      }
+    }
+  },
+  "gallery": [
+    {
+      "file": "gallery-1",
+      "kind": "work",
+      "viewport": "desktop"
+    },
+    {
+      "file": "gallery-2",
+      "kind": "expertise",
+      "viewport": "mobile"
+    },
+    {
+      "file": "gallery-3",
+      "kind": "case",
+      "viewport": "mobile"
+    },
+    {
+      "file": "gallery-4",
+      "kind": "menu",
+      "viewport": "mobile"
+    }
+  ],
+  "tour": [
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 3692
+    },
+    {
+      "w": 600,
+      "h": 1957
+    }
+  ]
+}
