@@ -42,7 +42,7 @@
         "name": "Ayoub Chekhab",
         "jobTitle": "Digital creator",
         "url": "https://ayoubchekhab-dev.is-a.dev/",
-        "image": "https://ayoubchekhab-dev.is-a.dev/hero/ayoub-720.webp",
+        "image": "https://ayoubchekhab-dev.is-a.dev/hero/badge-front.webp",
         "email": "mailto:chekhabayoub11@gmail.com",
         "telephone": "+213658030536",
         "knowsLanguage": ["ar", "fr", "en", "es"],
@@ -79,7 +79,7 @@
     // the poster never stays hidden if the script fails
     setTimeout(function () { document.documentElement.classList.add('hero-in'); }, 4500);
   </script>
-  <!-- Opening screen: bat + name over black while the portrait loads (src/hero/intro.js) -->
+  <!-- Opening screen: bat + name over black while the badge loads (src/hero/intro.js) -->
   <style>
     .intro { display: none; }
     .js .intro {
@@ -103,11 +103,11 @@
   </style>
 {{> vt-script}}
 
-  {{#en}}<link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>{{/en}}
-  {{#fr}}<link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>{{/fr}}
-  {{#de}}<link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>{{/de}}
+  {{#en}}<link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>{{/en}}
+  {{#fr}}<link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>{{/fr}}
+  {{#de}}<link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>{{/de}}
   {{#ar}}<link rel="preload" href="/fonts/readex-pro-arabic.woff2" as="font" type="font/woff2" crossorigin>{{/ar}}
-  <link rel="preload" as="image" href="/hero/ayoub-720.avif" type="image/avif" imagesrcset="/hero/ayoub-480.avif 480w, /hero/ayoub-720.avif 720w, /hero/ayoub-1080.avif 1080w" imagesizes="(min-width: 1024px) 44vw, 92vw" fetchpriority="high">
+  <link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Font Awesome is only used by the lower sections until they are rebuilt; it loads without blocking. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
@@ -163,19 +163,14 @@
   <main id="main">
 
     <section class="hero" id="top" aria-labelledby="heroTitle">
-      <!-- The poster: a gold signal behind Ayoub, two tapes of what he makes. Layers move on transforms only (src/hero/index.js) -->
-      <div class="hero-stage">
-        <div class="hero-disc" aria-hidden="true"></div>
-        <div class="tape tape--back" aria-hidden="true"><div class="tape-track"><div class="tape-group"><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div><div class="tape-group"><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div></div></div>
-        <picture class="hero-figure">
-          <source type="image/avif" srcset="/hero/ayoub-480.avif 480w, /hero/ayoub-720.avif 720w, /hero/ayoub-1080.avif 1080w" sizes="(min-width: 1024px) 44vw, 92vw">
-          <img src="/hero/ayoub-720.webp" srcset="/hero/ayoub-480.webp 480w, /hero/ayoub-720.webp 720w, /hero/ayoub-1080.webp 1080w" sizes="(min-width: 1024px) 44vw, 92vw" width="1344" height="2000" alt="{{hero.poster}}" fetchpriority="high" decoding="async">
-        </picture>
-        <div class="tape tape--front" aria-hidden="true"><div class="tape-track"><div class="tape-group"><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div><div class="tape-group"><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div></div></div>
-      </div>
+      <!-- The badge: a 3D ID card on a yellow lanyard you can grab and throw (src/hero/badge.js).
+           The picture underneath is the same card, for reduced motion and no WebGL. -->
+      <canvas class="badge-canvas" aria-hidden="true"></canvas>
+      <img class="badge-still" src="/hero/badge-front-512.webp" width="512" height="800" alt="{{hero.poster}}" decoding="async">
 
       <div class="hero-copy">
-        <h1 class="hero-h1" id="heroTitle">{{hero.h1}}</h1>
+        <h1 class="hero-name" id="heroTitle"><span dir="ltr">Ayoub <em>Chekhab</em></span></h1>
+        <p class="hero-lede">{{hero.h1}}</p>
         <p class="hero-sub">{{hero.sub}}</p>
         <div class="hero-ctas">
           <a class="btn btn--signal" href="{{=wa}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg><span>{{cta.whatsapp}}</span></a>
@@ -192,6 +187,7 @@
           <li class="tool" style="--i:7"><img src="/images/tools/premiere.svg" alt="Premiere Pro" width="28" height="28" decoding="async"></li>
         </ul>
       </div>
+      <p class="badge-hint" aria-hidden="true">{{hero.drag}}</p>
     </section>
 
     <section class="arsenal work" id="work" aria-labelledby="workTitle">
