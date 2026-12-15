@@ -14,7 +14,7 @@ for (const id of ['front', 'back', 'strap']) {
   const data = await page.evaluate(id => document.getElementById(id).toDataURL('image/png'), id);
   const png = Buffer.from(data.split(',')[1], 'base64');
   const name = id === 'strap' ? 'strap' : `badge-${id}`;
-  await sharp(png).webp({ quality: id === 'front' ? 88 : 86, alphaQuality: 100, effort: 6 }).toFile(`${out}${name}.webp`);
+  await sharp(png).webp({ quality: id === 'front' ? 90 : 86, alphaQuality: 100, effort: 6 }).toFile(`${out}${name}.webp`);
   if (id !== 'strap') await sharp(png).resize({ width: 512 }).webp({ quality: id === 'front' ? 88 : 84, alphaQuality: 100, effort: 6 }).toFile(`${out}${name}-512.webp`);
   console.log(name, (await sharp(`${out}${name}.webp`).metadata()).size);
 }

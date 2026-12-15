@@ -12,7 +12,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Vector3, Matrix4, Raycaster, Vector2, Plane,
   Group, Mesh, PlaneGeometry, ExtrudeGeometry, Shape, Path, BoxGeometry, TorusGeometry, BufferGeometry, BufferAttribute,
-  MeshPhysicalMaterial, MeshStandardMaterial, TextureLoader, SRGBColorSpace, RepeatWrapping,
+  MeshPhysicalMaterial, MeshStandardMaterial, TextureLoader, SRGBColorSpace, RepeatWrapping, LinearFilter, Color,
   AmbientLight, DirectionalLight, PMREMGenerator, NeutralToneMapping, DoubleSide,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -49,10 +49,18 @@ export async function createBadge({ canvas, area, rtl = false, onReady }) {
   // ── Textures ──────────────────────────────────────────────
   const loader = new TextureLoader();
   const big = !mobile() || devicePixelRatio > 2;
-  const load = url => loader.loadAsync(url).then(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; });
+  const V = '?v=5';   // bump when the textures change, so no browser keeps the old card
+  // The card is drawn at or below the texture's own size, so the faces skip
+  // mipmaps (they blur a downscale under 2x) and keep the photo sharp
+  const load = (url, crisp) => loader.loadAsync(url + V).then(t => {
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (crisp) { t.generateMipmaps = false; t.minFilter = LinearFilter; }
+    return t;
+  });
   const [front, back, strapTex] = await Promise.all([
-    load(big ? '/hero/badge-front.webp' : '/hero/badge-front-512.webp'),
-    load(big ? '/hero/badge-back.webp' : '/hero/badge-back-512.webp'),
+    load('/hero/badge-front.webp', true),
+    load(big ? '/hero/badge-back.webp' : '/hero/badge-back-512.webp', big),
     load('/hero/strap.webp'),
   ]);
   strapTex.wrapS = strapTex.wrapT = RepeatWrapping;
@@ -61,7 +69,10 @@ export async function createBadge({ canvas, area, rtl = false, onReady }) {
   const card = new Group();
   const face = (map, z, flip) => {
     const m = new Mesh(new PlaneGeometry(CW, CH), new MeshPhysicalMaterial({
-      map, alphaTest: .5, transparent: false, roughness: .42, metalness: 0, clearcoat: .7, clearcoatRoughness: .22,
+      // half lit, half self-lit: the print keeps its real colours (the photo
+      // reads as it is) while the light still slides over the plastic
+      map, emissiveMap: map, emissive: new Color(0xffffff), emissiveIntensity: .5, color: new Color(0x8c8c8c),
+      alphaTest: .5, transparent: false, roughness: .45, metalness: 0, clearcoat: .4, clearcoatRoughness: .2,
     }));
     m.position.z = z; if (flip) m.rotation.y = Math.PI;
     return m;
