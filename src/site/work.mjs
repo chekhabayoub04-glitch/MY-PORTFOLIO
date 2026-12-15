@@ -228,5 +228,7 @@ export function sitemap(projects) {
   for (const p of projects) {
     for (const d of Object.values(LANGS)) urls.push(`<url><loc>${SITE}${d}work/${p.slug}/</loc>${alt(`work/${p.slug}/`)}</url>`);
   }
+  // the English-only gallery pages (the empty Meta Ads page and redirects stay out)
+  for (const page of ['web-development.html', 'graphic-design.html', 'ai-videos.html', 'logo-design.html']) urls.push(`<url><loc>${SITE}${page}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }

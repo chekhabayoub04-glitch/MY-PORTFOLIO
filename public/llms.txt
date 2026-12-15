@@ -1,0 +1,25 @@
+# Ayoub Chekhab
+
+> Ayoub Chekhab is a freelance digital creator who works with clients worldwide. He designs and builds websites and landing pages, makes ad visuals and AI brand films, designs logos, and runs Meta Ads and SEO. The site is in English, French, German and Arabic.
+
+He is studying German language (second year) at the University of Algiers 2 (Bouzareah, Algiers). He speaks Arabic, French, English, Spanish and German.
+
+## Main pages
+
+- [Home (English)](https://ayoubchekhab-dev.is-a.dev/): services, selected work, about, contact
+- [Accueil (français)](https://ayoubchekhab-dev.is-a.dev/fr/)
+- [Startseite (Deutsch)](https://ayoubchekhab-dev.is-a.dev/de/)
+- [الصفحة الرئيسية (العربية)](https://ayoubchekhab-dev.is-a.dev/ar/)
+
+## Work
+
+- [Web development](https://ayoubchekhab-dev.is-a.dev/web-development.html): websites he designed and built
+- [Graphic design](https://ayoubchekhab-dev.is-a.dev/graphic-design.html): ad visuals and social campaigns, by industry
+- [AI brand films](https://ayoubchekhab-dev.is-a.dev/ai-videos.html): short brand films made with AI
+- [Logo design](https://ayoubchekhab-dev.is-a.dev/logo-design.html): logos and identities
+- Project case pages: [Hotel Youcef](https://ayoubchekhab-dev.is-a.dev/work/hotel-youcef/), [Islam Hamma](https://ayoubchekhab-dev.is-a.dev/work/islam-hamma/), [Dr Yahia](https://ayoubchekhab-dev.is-a.dev/work/dr-yahia/), [Dr Sofian](https://ayoubchekhab-dev.is-a.dev/work/dr-sofian/), [Dr Badis](https://ayoubchekhab-dev.is-a.dev/work/dr-badis/), [Titan Gym](https://ayoubchekhab-dev.is-a.dev/work/titan-gym/), [We Can Speak Deutsch](https://ayoubchekhab-dev.is-a.dev/work/we-can-speak-deutsch/)
+
+## Contact
+
+- Contact form and WhatsApp on the home page: https://ayoubchekhab-dev.is-a.dev/#signal
+- LinkedIn: https://www.linkedin.com/in/ayoub-chekhab-152750257/

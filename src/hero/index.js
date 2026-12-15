@@ -5,11 +5,7 @@
 // network never holds the words back.
 // Reduced motion, no WebGL, or a failed load: the card is a still picture.
 // Lenis smooths the wheel on desktop.
-import gsap from 'gsap';
-import { SplitText } from 'gsap/SplitText';
 import { runIntro } from './intro.js';
-
-gsap.registerPlugin(SplitText);
 
 const root = document.documentElement;
 const $ = (s, el = document) => el.querySelector(s);
@@ -39,7 +35,6 @@ export function initHero({ onLenis } = {}) {
 
   runIntro(() => 1).then(async () => {
     root.classList.add('hero-in');
-    revealName();
     await badge;
     if (!live) return;
     root.classList.add('badge-live');
@@ -52,18 +47,6 @@ export function initHero({ onLenis } = {}) {
 
 async function smoothScroll(onLenis) {
   const { default: Lenis } = await import('lenis');
-  const lenis = new Lenis({ lerp: .1, smoothWheel: true });
-  gsap.ticker.add(t => lenis.raf(t * 1000));
-  gsap.ticker.lagSmoothing(0);
+  const lenis = new Lenis({ lerp: .1, smoothWheel: true, autoRaf: true });
   onLenis?.(lenis);
-}
-
-function revealName() {
-  // Real text from the first paint; the line reveal is only a flourish
-  const name = $('.hero-name');
-  const split = SplitText.create(name.firstElementChild, { type: 'lines', mask: 'lines' });
-  gsap.from(split.lines, {
-    yPercent: 110, duration: .9, stagger: .09, ease: 'expo.out',
-    onComplete: () => split.revert(),
-  });
 }

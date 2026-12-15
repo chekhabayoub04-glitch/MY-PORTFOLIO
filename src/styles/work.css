@@ -25,14 +25,16 @@
 .phone-card { flex: 0 0 var(--card-w); scroll-snap-align: center; }
 
 /* With JS: every card in the same cell, moved by transforms. Vertical swipes
-   belong to the page (pan-y), sideways ones turn the ring. */
-.is-3d .carousel-track {
+   belong to the page (pan-y), sideways ones turn the ring. Keyed on html.js
+   (set before the first paint), not on .is-3d, so the row never reflows into
+   the ring after load: that reflow was the page's whole layout shift. */
+.js .carousel-track {
   display: grid; justify-items: center; padding-inline: 0; cursor: grab;
   margin-inline: calc(var(--gutter) * -1);   /* to the edges of the screen */
   overflow: hidden; overflow: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .is-3d.is-dragging .carousel-track { cursor: grabbing; }
-.is-3d .phone-card { grid-area: 1 / 1; width: var(--card-w); }
+.js .phone-card { grid-area: 1 / 1; width: var(--card-w); }
 .is-3d .phone-link { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
 .is-3d.is-near .phone-card:not(.is-far), .is-3d.is-near .phone-card:not(.is-far) .phone { will-change: transform, opacity; }
 .is-far { pointer-events: none; }

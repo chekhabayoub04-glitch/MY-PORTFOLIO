@@ -7,7 +7,6 @@
 // Once a phone is settled it scrolls through its whole site (tour.js); nothing
 // is loaded or decoded while the row moves.
 // Without JS the row is a plain scroll-snap list (work.css).
-import gsap from 'gsap';
 import { createTour } from './tour.js';
 
 const KEY = 'work-slug';
@@ -221,7 +220,11 @@ export function initCarousel() {
   }
 
   let clock = 0, sway = 0;
-  gsap.ticker.add((time, deltaMs) => {
+  // one rAF loop of its own (no animation library to download for it)
+  let last = performance.now();
+  const frame = now => {
+    requestAnimationFrame(frame);
+    const deltaMs = now - last; last = now;
     if (!visible || document.hidden) return;
     const dt = Math.min(deltaMs, 50) / 1000;
 
@@ -255,5 +258,6 @@ export function initCarousel() {
     else if (!reduce && active >= 0) turnPhone(active, 0, 0);
 
     if (!paused) tours[touring]?.tick(dt);
-  });
+  };
+  requestAnimationFrame(frame);
 }
