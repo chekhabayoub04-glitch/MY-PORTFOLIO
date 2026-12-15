@@ -1,8 +1,7 @@
 // Hero: the name and the badge.
-// The opening screen plays its minimum while three.js and the badge textures
-// load (a few hundred KB), then lifts: the name's lines rise and the words
-// follow. The card swings in on its strap as soon as it is ready, so a slow
-// network never holds the words back.
+// The opening screen plays its minimum, then lifts: the name's lines rise and
+// the words follow. The badge hangs as a picture until the visitor's first
+// move, then the 3D card takes over from it in the same place.
 // Reduced motion, no WebGL, or a failed load: the card is a still picture.
 // Lenis smooths the wheel on desktop.
 import { runIntro } from './intro.js';
@@ -25,24 +24,28 @@ export function initHero({ onLenis } = {}) {
     return;
   }
 
-  let live = null;
-  const badge = import('./badge.js').then(async ({ webglOK, createBadge }) => {
-    if (!webglOK()) throw new Error('no WebGL');
-    live = await createBadge({
-      canvas: $('.badge-canvas', hero), area: hero, rtl: root.dir === 'rtl',
-    });
-  }).catch(err => { console.warn('Badge: showing the picture.', err); still(); });
+  // The 3D card (three.js, ~130 KB, plus its first frames' GPU work) loads on
+  // the visitor's first move: mouse, touch, wheel, key or scroll. Until then
+  // the picture hangs in its place, so the first seconds stay light and an
+  // idle tab (or a page-speed robot) never pays for it.
+  const SIGNALS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'];
+  const opts = { passive: true, capture: true };
+  const wake = () => {
+    SIGNALS.forEach(t => removeEventListener(t, wake, opts));
+    import('./badge.js').then(async ({ webglOK, createBadge }) => {
+      if (!webglOK()) throw new Error('no WebGL');
+      const live = await createBadge({ canvas: $('.badge-canvas', hero), area: hero, rtl: root.dir === 'rtl', rest: true });
+      await intro;
+      root.classList.add('badge-live');
+      live.start();
+      hero.addEventListener('pointerdown', () => {
+        if (hero.classList.contains('is-grabbing')) root.classList.add('badge-touched');
+      });
+    }).catch(err => { console.warn('Badge: showing the picture.', err); still(); });
+  };
+  SIGNALS.forEach(t => addEventListener(t, wake, opts));
 
-  runIntro(() => 1).then(async () => {
-    root.classList.add('hero-in');
-    await badge;
-    if (!live) return;
-    root.classList.add('badge-live');
-    live.start();
-    hero.addEventListener('pointerdown', () => {
-      if (hero.classList.contains('is-grabbing')) root.classList.add('badge-touched');
-    });
-  });
+  const intro = runIntro(() => 1).then(() => { root.classList.add('hero-in'); });
 }
 
 async function smoothScroll(onLenis) {

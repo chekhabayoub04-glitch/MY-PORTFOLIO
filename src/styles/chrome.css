@@ -112,3 +112,7 @@
 .form-status.is-ok { color: var(--signal); }
 .form-status.is-error { color: #ff9b8a; }
 .form-status a { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Inline SVG icons (Font Awesome Free 6.4.0 shapes, CC BY 4.0), sized like the icon font was */
+.ico { display: inline-grid; place-items: center; line-height: 1; }
+.ico svg { display: block; height: 1em; width: auto; fill: currentColor; }

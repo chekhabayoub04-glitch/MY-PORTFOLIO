@@ -29,7 +29,7 @@ export function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export async function createBadge({ canvas, area, rtl = false, onReady }) {
+export async function createBadge({ canvas, area, rtl = false, rest = false, onReady }) {
   const mobile = () => innerWidth < 1024;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.75 : 2));
@@ -156,9 +156,11 @@ export async function createBadge({ canvas, area, rtl = false, onReady }) {
     if (first) place(); else shift(anchor.x - old.x, anchor.y - old.y);
   }
 
-  // Start: swung 70° to one side, so the first thing it does is fall into place
+  // Start: swung 70° to one side, so the first thing it does is fall into place.
+  // Taking over from the picture (rest), it starts where the picture hangs,
+  // with a breath of sway so it is plainly alive.
   function place() {
-    const ang = (rtl ? -1 : 1) * 1.2;
+    const ang = (rtl ? -1 : 1) * (rest ? .05 : 1.2);
     const c = Math.cos(ang), sn = Math.sin(ang);
     const put = (i, x, y, z = 0) => {
       // hang straight down from the anchor, then rotate the whole thing around it
@@ -168,7 +170,7 @@ export async function createBadge({ canvas, area, rtl = false, onReady }) {
     };
     for (let i = 0; i <= SEG; i++) put(i, 0, -i * segLen);
     const sy = -SEG * segLen;
-    for (const id of [TL, TR, BL, BR]) put(id, local[id][0], sy + local[id][1] - SLOT, (id === TR || id === BR) ? -.12 : .12);
+    for (const id of [TL, TR, BL, BR]) put(id, local[id][0], sy + local[id][1] - SLOT, rest ? 0 : (id === TR || id === BR) ? -.12 : .12);
   }
   function shift(dx, dy) {
     for (let i = 0; i < n; i++) { P[i * 3] += dx; P[i * 3 + 1] += dy; Q[i * 3] += dx; Q[i * 3 + 1] += dy; }

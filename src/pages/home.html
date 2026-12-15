@@ -113,8 +113,6 @@
   {{#ar}}<link rel="preload" href="/fonts/readex-pro-arabic.woff2" as="font" type="font/woff2" crossorigin>{{/ar}}
   <link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <!-- Font Awesome is only used by the lower sections until they are rebuilt; it loads without blocking. -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
   <link rel="icon" href="/images/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/noir.css">
@@ -168,9 +166,13 @@
 
     <section class="hero" id="top" aria-labelledby="heroTitle">
       <!-- The badge: a 3D ID card on a yellow lanyard you can grab and throw (src/hero/badge.js).
-           The picture underneath is the same card, for reduced motion and no WebGL. -->
+           Until the visitor first moves, touches or scrolls, the same card hangs here as a
+           picture, at the very spot the 3D card rests; then the 3D takes over from it. -->
       <canvas class="badge-canvas" aria-hidden="true"></canvas>
-      <img class="badge-still" src="/hero/badge-front-512.webp?v=5" srcset="/hero/badge-front-512.webp?v=5 512w, /hero/badge-front.webp?v=5 1024w" sizes="(max-width: 1023px) 70vw, 34vw" width="512" height="800" alt="{{hero.poster}}" loading="lazy" decoding="async">
+      <div class="badge-poster">
+        <span class="badge-poster-strap" aria-hidden="true"></span>
+        <img class="badge-still" src="/hero/badge-front-512.webp?v=5" srcset="/hero/badge-front-512.webp?v=5 512w, /hero/badge-front.webp?v=5 1024w" sizes="(max-width: 1023px) 62vw, 34vh" width="512" height="800" alt="{{hero.poster}}" fetchpriority="high" decoding="async">
+      </div>
 
       <div class="hero-copy">
         <h1 class="hero-name" id="heroTitle"><span dir="ltr"><span class="ln"><span>Ayoub</span></span> <em class="ln"><span>Chekhab</span></em></span></h1>

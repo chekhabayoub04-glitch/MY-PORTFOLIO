@@ -82,13 +82,22 @@
 .hero.is-over-badge { cursor: grab; }
 .hero.is-grabbing { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
-/* the picture: no JS, reduced motion, no WebGL */
-.badge-still {
-  display: none; position: absolute; z-index: 2;
-  width: min(25vw, 340px); height: auto; inset-inline-end: 14%; top: calc(var(--nav-h) + 9vh);
-  rotate: -5deg; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .6));
+/* The picture: the card and its strap where the 3D card rests (same numbers
+   as badge.js layout(): card 52% of the hero tall, slot 20% down, 24% right
+   of centre). Shown from the first paint; the 3D fades in over it on the
+   first move, and it stays for reduced motion, no WebGL and no JS. */
+.badge-poster {
+  position: absolute; z-index: 2; pointer-events: none;
+  height: 52%; aspect-ratio: 1024 / 1600; top: 17.5%; left: 74%; translate: -50% 0;
+  transition: opacity .5s .1s;
 }
-html:not(.js) .badge-still, .badge-static .badge-still { display: block; }
+[dir="rtl"] .badge-poster { left: 26%; }
+.badge-poster .badge-still { position: relative; display: block; width: 100%; height: 100%; }
+.badge-poster-strap {
+  position: absolute; left: 50%; translate: -50% 0; width: 16%; bottom: 95.6%; height: 200%;
+  background: url(/hero/strap.webp) center bottom / 100% auto repeat-y;
+}
+.badge-live .badge-poster { opacity: 0; }
 
 .badge-hint {
   position: absolute; z-index: 3; top: 76%; inset-inline-end: 24%;
@@ -96,7 +105,7 @@ html:not(.js) .badge-still, .badge-static .badge-still { display: block; }
   opacity: 0; transition: opacity .6s .9s;
 }
 [dir="rtl"] .badge-hint { translate: -50% 0; }
-.badge-live .badge-hint { opacity: 1; }
+.hero-in:not(.badge-static) .badge-hint { opacity: 1; }
 .badge-touched .badge-hint { opacity: 0; transition-delay: 0s; }
 
 /* ── Entrance (JS only): the words rise as the card swings in ── */
@@ -118,8 +127,7 @@ html:not(.js) .badge-still, .badge-static .badge-still { display: block; }
   .hero-copy { max-width: 760px; }
   .hero-name { font-size: clamp(3.4rem, 1rem + 11vw, 6.5rem); }
   .hero-ctas { display: none; }   /* the thumb bar carries both actions */
-  .badge-still { width: min(46vw, 260px); inset-inline-end: 50%; translate: 50% 0; top: calc(var(--nav-h) + 3vh); }
-  [dir="rtl"] .badge-still { translate: -50% 0; }
+  .badge-poster, [dir="rtl"] .badge-poster { height: calc(var(--stage) * .78); top: calc(72px + var(--stage) * .09); left: 50%; }
   .badge-hint { top: calc(var(--nav-h) + var(--stage) - 34px); bottom: auto; inset-inline-end: 50%; }
 }
 @media (max-width: 1023px) and (min-width: 600px) {
