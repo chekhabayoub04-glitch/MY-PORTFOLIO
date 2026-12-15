@@ -1,37 +1,37 @@
 /* ============================================================
-   Hero (all paths), Work intro, ambient film.
-
-   The base styles are the complete page without JavaScript (and
-   for reduced motion): a split hero with the poster in full light.
-   JS adds one class on <html>:
-     .is-cinema  desktop: pinned scroll, frame scrub, light, ring
-     .is-lite    phones/tablets/touch: muted loop, drifting light
-     .is-still   reduced motion: the base layout, light open
+   Hero: a poster, not a film.
+   A gold signal (the disc) burns behind Ayoub; a dark tape of what
+   he makes runs behind him and a gold tape with his name crosses in
+   front, hiding where the portrait ends. Every moving part moves on
+   transform / translate / scale / opacity only:
+     - entrance  CSS transitions on `translate` / `scale`, started by
+                 .hero-in on <html> when the opening screen lifts
+     - parallax  src/hero/index.js writes `transform` (scroll on every
+                 device, pointer on desktop), so the two never fight
+     - tapes     an endless CSS loop, paused off screen
+   Without JS, and for reduced motion, it is the finished poster.
 ============================================================ */
 
-/* ── Hero: base (no JS, reduced motion) ──────────────────── */
-.hero { position: relative; }
-.hero-pin { position: relative; padding: calc(var(--nav-h) + 32px) var(--gutter) 56px; }
-.hero-blur { display: none; }
-.hero-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-  gap: clamp(32px, 5vw, 96px); max-width: 1680px; margin-inline: auto;
+.hero {
+  position: relative; isolation: isolate; overflow: clip;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+  min-height: max(100svh, 720px);
+  padding: calc(var(--nav-h) + 24px) var(--gutter) clamp(150px, 21vh, 220px);
 }
-.hero-copy { max-width: 760px; }
+.hero-copy { position: relative; z-index: 5; grid-column: 1; max-width: 660px; }
 .hero-h1 {
-  font: 800 var(--h1)/.95 var(--f-display);
-  letter-spacing: -.005em; text-wrap: balance; color: var(--fog);
+  font: 800 min(var(--h1), 6rem)/.92 var(--f-display);
+  letter-spacing: -.01em; text-wrap: balance; color: var(--fog);
 }
 :lang(ar) .hero-h1 { font-weight: 600; line-height: 1.22; letter-spacing: 0; }
-.hero-sub { margin-top: clamp(18px, 2.4vh, 28px); max-width: 34em; color: var(--fog); opacity: .86; font-size: clamp(1.0625rem, 1rem + .35vw, 1.3125rem); }
-
-.beats { margin-top: 36px; display: grid; gap: 22px; max-width: 36em; }
-.beat h2 { font: 700 clamp(1.375rem, 1rem + 1vw, 1.875rem)/1.05 var(--f-display); color: var(--fog); }
-:lang(ar) .beat h2 { font-weight: 600; line-height: 1.3; }
-.beat p { margin-top: 6px; color: var(--ash); }
+.hero-sub {
+  margin-top: clamp(18px, 2.6vh, 30px); max-width: 33em; color: var(--fog); opacity: .84;
+  font-size: clamp(1.0625rem, 1rem + .35vw, 1.3125rem); text-wrap: pretty;
+}
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(26px, 4vh, 40px); }
 
 /* Tool logos in their own colours, each on a small dark glass tile */
-.tools { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(28px, 4.4vh, 44px); }
 .tool {
   width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px;
   background: linear-gradient(160deg, #1d2026, #101215);
@@ -42,136 +42,116 @@
 .tool img { width: 28px; height: 28px; object-fit: contain; }
 .tool:hover { border-color: rgba(255, 210, 63, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 0 3px rgba(255, 210, 63, .12), 0 10px 26px rgba(0, 0, 0, .45); }
 
-.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 
-.hero-stage-slot {
-  position: relative;
-  height: min(calc(100vh - var(--nav-h) - 88px), 980px);
-  aspect-ratio: 9 / 16;
+/* ── The stage ───────────────────────────────────────────── */
+.hero-stage { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hero-disc, .hero-figure, .tape { position: absolute; will-change: transform; }
+
+/* The signal: lit from the top left, burning out to sodium at the rim */
+.hero-disc {
+  --d: min(74vh, 44vw, 760px);
+  width: var(--d); aspect-ratio: 1; border-radius: 50%;
+  left: calc(73% - var(--d) / 2); top: calc(44% - var(--d) / 2);
+  background:
+    radial-gradient(circle at 34% 28%, #FFE68A 0, rgba(255, 230, 138, 0) 46%),
+    radial-gradient(circle at 50% 50%, var(--signal) 58%, #F7B733 86%, var(--sodium) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 210, 63, .25), 0 0 120px 10px rgba(242, 163, 58, .28), 0 0 300px 40px rgba(242, 163, 58, .12);
 }
-.stage {
-  position: absolute; inset: 0; overflow: hidden;
-  background: var(--abyss);
-  /* soft edges so the film never sits in a box */
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
-    linear-gradient(to bottom, transparent, #000 5%, #000 88%, transparent);
+/* a thin orbit outside the disc, so it reads as a light, not a sticker */
+.hero-disc::after {
+  content: ""; position: absolute; inset: -7%; border-radius: 50%;
+  border: 1px solid rgba(255, 210, 63, .22);
+}
+
+/* The portrait: head inside the light, the cut at the waist under the gold tape */
+.hero-figure {
+  --h: min(94svh, 1040px);
+  height: var(--h); aspect-ratio: 1344 / 2000; bottom: 0;
+  left: calc(73% - var(--h) * .672 * .43);
+  /* the photo ends at his elbow on the right and at the waist: both fade out */
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 99%), linear-gradient(to left, transparent 0, #000 13%);
   -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
-    linear-gradient(to bottom, transparent, #000 5%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent 99%), linear-gradient(to left, transparent 0, #000 13%);
   mask-composite: intersect;
 }
-.stage-media, .stage-media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage-poster, .stage-video { object-fit: cover; object-position: 50% 30%; }
-.stage-video, .stage-gl { opacity: 0; transition: opacity .6s var(--ease); }
-.stage.has-video .stage-video, .stage.is-gl .stage-gl { opacity: 1; }
-/* the walk as an animated image, when the browser refuses autoplaying video (index.js) */
-.stage-anim img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-.stage.has-anim .stage-video, .stage.has-anim .stage-gl { display: none; }
-.stage-sodium, .stage-grain, .stage-torch { position: absolute; pointer-events: none; display: none; }
+.hero-figure img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 
-.hero-progress { display: none; }
-
-/* ── The light (2D path): a radial mask driven by --lx/--ly/--lr ── */
-.stage.has-light .stage-media {
-  -webkit-mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 28%), #000 0, #000 calc(var(--lr, 220px) * .32), rgba(0, 0, 0, var(--floor, .07)) var(--lr, 220px));
-  mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 28%), #000 0, #000 calc(var(--lr, 220px) * .32), rgba(0, 0, 0, var(--floor, .07)) var(--lr, 220px));
-}
-.stage.has-light .stage-sodium {
-  display: block; inset: 0; mix-blend-mode: screen; opacity: var(--sod, 1);
-  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 28%), transparent calc(var(--lr, 220px) * .45), rgba(242, 163, 58, .07) calc(var(--lr, 220px) * .8), transparent var(--lr, 220px));
-}
-.stage.has-light .stage-grain {
-  display: block; inset: -50%; opacity: .14; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain .9s steps(6) infinite;
-}
-.stage.is-gl .stage-media { -webkit-mask-image: none; mask-image: none; }
-.stage.is-gl .stage-sodium, .stage.is-gl .stage-grain, .stage.is-gl .stage-poster { display: none; }
-.stage.is-off .stage-grain { animation-play-state: paused; }
-@keyframes grain {
-  0% { transform: translate(0, 0); } 20% { transform: translate(-6%, 4%); } 40% { transform: translate(5%, -7%); }
-  60% { transform: translate(-3%, 8%); } 80% { transform: translate(7%, 2%); } 100% { transform: translate(-2%, -5%); }
+/* Arabic: the words take the right, so the poster stands on the left (the photo is never flipped) */
+@media (min-width: 1024px) {
+  [dir="rtl"] .hero-disc { left: calc(27% - var(--d) / 2); }
+  [dir="rtl"] .hero-figure {
+    left: calc(27% - var(--h) * .672 * .43);
+    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 99%), linear-gradient(to left, transparent 0, #000 13%);
+  }
+  [dir="rtl"] .tape--back { rotate: 6.5deg; }
+  [dir="rtl"] .tape--front { rotate: -2.5deg; }
 }
 
-/* ── Cinema (desktop, JS): pinned for 250vh, film scrubbed by scroll ── */
-.is-cinema .hero { height: 350vh; }
-.is-cinema .hero-pin { position: sticky; top: 0; height: 100vh; overflow: clip; padding-bottom: 32px; }
-.is-cinema .hero-grid { height: 100%; }
-.is-cinema .hero-copy { display: grid; grid-template-areas: "intro" "says" "ctas"; align-content: center; }
-.is-cinema .hero-intro { display: contents; }
-.is-cinema .hero-h1 { grid-area: intro; }
-.is-cinema .hero-sub, .is-cinema .beat { grid-area: says; align-self: start; }
-.is-cinema .beats { display: contents; }
-.is-cinema .beat { opacity: 0; visibility: hidden; margin-top: clamp(18px, 2.4vh, 28px); }
-.is-cinema .beat h2 { font-size: var(--beat); }
-.is-cinema .beat p { font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); }
-.is-cinema .hero-ctas { grid-area: ctas; }
-.is-cinema .hero-sub { min-height: 5.2em; }
-
-/* the film stays in its slot (z-index 3) so the ring's icons can pass in front of and behind it */
-.is-cinema .stage { z-index: 3; pointer-events: none; }
-.is-cinema .tools { margin: 0; }
-.is-cinema .tool { position: fixed; left: 0; top: 0; z-index: 2; opacity: 0; will-change: transform, opacity; }
-.is-cinema .tool.is-front { z-index: 4; }
-
-.is-cinema .hero-blur {
-  display: block; position: absolute; z-index: 0; pointer-events: none;
-  left: var(--blur-x, 60%); top: 50%; width: calc(var(--stage-w, 440px) * 2.4); aspect-ratio: 9 / 16;
-  translate: -50% -50%; filter: blur(44px) saturate(.7); opacity: .16;
-  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent);
-  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+/* The tapes */
+.tape {
+  left: -15%; width: 130%; overflow: hidden; direction: ltr;
+  padding-block: clamp(10px, 1.2vw, 16px);
 }
-.is-cinema .hero-grid { position: relative; z-index: 1; }
-
-.is-cinema .hero-progress {
-  display: block; position: fixed; z-index: 6; inset-inline-end: 22px; top: 50%;
-  width: 2px; height: 32vh; translate: 0 -50%; background: rgba(236, 234, 229, .14); border-radius: 2px;
-  opacity: var(--pv, 1); transition: opacity .3s;
+.tape--back {
+  bottom: clamp(110px, 16vh, 180px); rotate: -6.5deg; z-index: 0;
+  background: #121316; color: var(--signal);
+  border-block: 1px solid rgba(255, 210, 63, .3);
 }
-.is-cinema .hero-progress span { display: block; height: 100%; background: var(--signal); transform-origin: top; transform: scaleY(var(--p, 0)); }
+.tape--back span { opacity: .9; }
+.hero-disc { z-index: -1; }
+.hero-figure { z-index: 1; }
+.tape--front {
+  bottom: clamp(18px, 3vh, 34px); rotate: 2.5deg; z-index: 2;
+  background: var(--signal); color: var(--abyss);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .35) inset, 0 24px 50px rgba(0, 0, 0, .6);
+}
+.tape-track { display: flex; width: max-content; animation: tape 46s linear infinite; }
+.tape--front .tape-track { animation-duration: 38s; animation-direction: reverse; }
+.tape-group { display: flex; flex: none; align-items: center; gap: .9em; padding-inline-end: .9em; }
+.tape span {
+  font: 800 clamp(1.05rem, .8rem + .95vw, 1.75rem)/1 var(--f-display);
+  text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
+}
+:lang(ar) .tape--back span { font-family: var(--f-body); font-weight: 600; letter-spacing: 0; }
+.tape-bat { width: 2.3em; height: 1.15em; flex: none; fill: currentColor; font-size: clamp(1.05rem, .8rem + .95vw, 1.75rem); }
+@keyframes tape { to { transform: translate3d(-50%, 0, 0); } }
+.hero.is-off .tape-track { animation-play-state: paused; }
 
-/* ── Phones and tablets (< 1024px): the film fills the screen ── */
+/* ── Entrance (JS only): the light opens, he steps in, the tapes cut across ── */
+.js:not(.hero-in) .hero-disc { scale: .78; opacity: 0; }
+.js:not(.hero-in) .hero-figure { translate: 0 6%; opacity: 0; }
+.js:not(.hero-in) .tape { clip-path: inset(0 100% 0 0); }
+.js:not(.hero-in) .tape--front { clip-path: inset(0 0 0 100%); }
+.js:not(.hero-in) .hero-sub, .js:not(.hero-in) .hero-ctas, .js:not(.hero-in) .tools { translate: 0 18px; opacity: 0; }
+.hero-disc { transition: scale 1.3s cubic-bezier(.16, 1, .3, 1), opacity .9s cubic-bezier(.16, 1, .3, 1); }
+.hero-figure { transition: translate 1.1s .14s cubic-bezier(.16, 1, .3, 1), opacity .8s .14s cubic-bezier(.16, 1, .3, 1); }
+.tape { transition: clip-path 1.05s .38s cubic-bezier(.77, 0, .18, 1); }
+.tape--front { transition-delay: .52s; }
+.hero-sub, .hero-ctas, .tools { transition: translate .8s cubic-bezier(.16, 1, .3, 1), opacity .8s cubic-bezier(.16, 1, .3, 1); }
+.hero-sub { transition-delay: .3s; }
+.hero-ctas { transition-delay: .4s; }
+.tools { transition-delay: .5s; }
+
+/* ── Phones and tablets: the poster on top, the words under it ── */
 @media (max-width: 1023px) {
-  .hero-pin { padding: 0; display: grid; grid-template-rows: 100svh auto; }
-  .hero-grid, .hero-copy { display: contents; }
-  .hero-stage-slot { grid-row: 1; grid-column: 1; height: 100%; width: 100%; aspect-ratio: auto; }
-  .stage {
-    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-    mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  }
-  .hero-stage-slot::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to top, rgba(0, 0, 0, .96) 0, rgba(0, 0, 0, .86) 28%, rgba(0, 0, 0, 0) 58%);
-  }
-  .hero-intro {
-    grid-row: 1; grid-column: 1; align-self: end; position: relative; z-index: 2;
-    padding: 0 16px calc(28px + 76px + env(safe-area-inset-bottom));
-  }
-  .hero-sub { font-size: 1.0625rem; }
-  .beats { grid-row: 2; padding: 8px 16px 0; margin: 0; }
-  .tools { grid-row: 3; padding: 0 16px; margin-top: 24px; }
-  .hero-ctas { display: none; }
-  .is-lite .stage-poster, .is-lite .stage-video, .is-lite .stage-anim img { object-position: 50% 22%; }
+  .hero { display: block; min-height: 0; padding: var(--nav-h) 0 8px; }
+  .hero-stage { position: relative; inset: auto; height: min(124vw, 64svh, 720px); }
+  .hero-disc { --d: min(84vw, 540px); left: calc(50% - var(--d) / 2); top: 3%; }
+  .hero-figure { --h: 100%; height: 100%; left: 50%; translate: -43% 0; }
+  .js:not(.hero-in) .hero-figure { translate: -43% 6%; }
+  .tape--back { bottom: 30%; rotate: -7deg; }
+  .tape--front { bottom: -2px; rotate: 3deg; }
+  .tape span, .tape-bat { font-size: clamp(.95rem, .7rem + 1.4vw, 1.25rem); }
+  .hero-copy { max-width: 760px; padding: clamp(22px, 4vw, 36px) 16px 0; }
+  .hero-ctas { display: none; }   /* the thumb bar carries both actions */
 }
-/* Phones: the light is one big gradient layer that only moves (translate3d),
-   so nothing repaints while it drifts. It settles in over the first second. */
-.stage.has-torch .stage-torch {
-  display: block; left: 0; top: 0; width: var(--torch, 300vmax); height: var(--torch, 300vmax);
-  will-change: transform; animation: torch-in 1.2s var(--ease) both;
-  background: radial-gradient(circle at 50% 50%, transparent 0, transparent calc(var(--r, 300px) * .3), rgba(242, 163, 58, .06) calc(var(--r, 300px) * .62), rgba(0, 0, 0, .9) var(--r, 300px));
-}
-.stage.has-torch .stage-grain {
-  display: block; inset: -50%; opacity: .06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain .9s steps(6) infinite;
-}
-@keyframes torch-in { from { opacity: 0; } }
-
 @media (max-width: 1023px) and (min-width: 600px) {
-  .hero-intro { padding-inline: 40px; max-width: 760px; }
-  .beats, .tools { padding-inline: 40px; }
+  .hero-copy { padding-inline: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape-track { animation: none; }
+  .hero-disc, .hero-figure, .tape, .hero-sub, .hero-ctas, .tools { transition: none; }
 }
 
 /* ── Work intro ─────────────────────────────────────────── */
@@ -179,37 +159,9 @@
 .work-head .display { font-size: var(--h2); }
 .work-head .lede { margin-top: 16px; max-width: 34em; color: var(--ash); }
 
-/* ── Ambient film behind the page ──────────────────────── */
-.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease); }
-.ambient video { width: 100%; height: 100%; object-fit: cover; filter: blur(14px) grayscale(.75) brightness(.9); transform: scale(1.08); }
-.ambient.is-on { opacity: .13; }
-main, .footer { position: relative; z-index: 1; }
-/* Phones: blur by down-scaling (a small video stretched 5×) instead of a big blur filter */
+
+/* Phones: one gap between the hero and the work, not two stacked paddings */
 @media (max-width: 1023px) {
-  .ambient video { width: 20%; height: 20%; transform: scale(5); transform-origin: 0 0; filter: grayscale(.75) blur(2px); }
-}
-
-/* Phones: scroll-linked motion that runs on the compositor (no JS).
-   The film sinks and dims as you scroll off it, the headline lifts away,
-   beats, tools and the Work heading rise in as they enter. */
-@supports (animation-timeline: view()) {
-  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-    .stage { animation: film-out linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
-    .hero-intro { animation: intro-out linear both; animation-timeline: scroll(root); animation-range: 0 60svh; }
-    .beat, .work-head > *, .carousel-head {
-      animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;
-    }
-    .tool {
-      animation: tile-in linear both; animation-timeline: view();
-      animation-range: entry calc(var(--i, 0) * 5%) entry calc(55% + var(--i, 0) * 5%);
-    }
-  }
-}
-@keyframes film-out { to { transform: translate3d(0, 22%, 0) scale(1.08); opacity: .3; } }
-@keyframes intro-out { to { transform: translate3d(0, -14%, 0); opacity: 0; } }
-@keyframes rise-in { from { transform: translate3d(0, 32px, 0); opacity: 0; } }
-@keyframes tile-in { from { transform: translate3d(0, 18px, 0) scale(.86); opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .stage-grain, .stage-torch { animation: none !important; }
+  .hero + .work { padding-top: 0; }
+  .hero + .work .work-intro { padding-top: 64px; }
 }

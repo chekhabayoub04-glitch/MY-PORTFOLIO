@@ -42,7 +42,7 @@
         "name": "Ayoub Chekhab",
         "jobTitle": "Digital creator",
         "url": "https://ayoubchekhab-dev.is-a.dev/",
-        "image": "https://ayoubchekhab-dev.is-a.dev/hero/poster-720.webp",
+        "image": "https://ayoubchekhab-dev.is-a.dev/hero/ayoub-720.webp",
         "email": "mailto:chekhabayoub11@gmail.com",
         "telephone": "+213658030536",
         "knowsLanguage": ["ar", "fr", "en", "es"],
@@ -76,14 +76,16 @@
       if (want === 'ar' || want === 'fr' || want === 'de') location.replace('/' + want + '/' + location.hash);
     })();
     document.documentElement.classList.add('js');
+    // the poster never stays hidden if the script fails
+    setTimeout(function () { document.documentElement.classList.add('hero-in'); }, 4500);
   </script>
-  <!-- Opening screen: bat + name over black while the walk loads (src/hero/intro.js) -->
+  <!-- Opening screen: bat + name over black while the portrait loads (src/hero/intro.js) -->
   <style>
     .intro { display: none; }
     .js .intro {
       position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
       background: #000; color: #ECEAE5; transition: opacity .7s cubic-bezier(.65, 0, .35, 1), visibility 0s .7s;
-      animation: intro-safety .6s 6s forwards;   /* never stuck if the script fails */
+      animation: intro-safety .6s 4s forwards;   /* never stuck if the script fails */
     }
     .js .intro.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
     .intro-mark { display: grid; justify-items: center; gap: 18px; transition: transform .7s cubic-bezier(.65, 0, .35, 1), opacity .5s; }
@@ -105,7 +107,7 @@
   {{#fr}}<link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>{{/fr}}
   {{#de}}<link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>{{/de}}
   {{#ar}}<link rel="preload" href="/fonts/readex-pro-arabic.woff2" as="font" type="font/woff2" crossorigin>{{/ar}}
-  <link rel="preload" as="image" href="/hero/poster-720.webp" imagesrcset="/hero/poster-360.webp 360w, /hero/poster-540.webp 540w, /hero/poster-720.webp 720w" imagesizes="(min-width: 1024px) 34vw, 100vw" fetchpriority="high">
+  <link rel="preload" as="image" href="/hero/ayoub-720.avif" type="image/avif" imagesrcset="/hero/ayoub-480.avif 480w, /hero/ayoub-720.avif 720w, /hero/ayoub-1080.avif 1080w" imagesizes="(min-width: 1024px) 44vw, 92vw" fetchpriority="high">
 
   <!-- Font Awesome is only used by the lower sections until they are rebuilt; it loads without blocking. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
@@ -158,55 +160,37 @@
     <a href="#signal">{{nav.contact}}</a>
   </div>
 
-  <!-- Ambient: the film keeps walking, faint, behind the rest of the page (src set by ambient.js) -->
-  <div class="ambient" id="ambient" aria-hidden="true">
-    <video muted loop playsinline preload="none" disablepictureinpicture></video>
-  </div>
-
   <main id="main">
 
     <section class="hero" id="top" aria-labelledby="heroTitle">
-      <div class="hero-pin">
-        <canvas class="hero-blur" aria-hidden="true"></canvas>
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <div class="hero-intro">
-              <h1 class="hero-h1" id="heroTitle">{{hero.h1}}</h1>
-              <p class="hero-sub">{{hero.sub}}</p>
-            </div>
-            <ul class="beats">
-              <li class="beat"><h2>{{hero.beats.0.title}}</h2><p>{{hero.beats.0.proof}}</p></li>
-              <li class="beat"><h2>{{hero.beats.1.title}}</h2><p>{{hero.beats.1.proof}}</p></li>
-              <li class="beat"><h2>{{hero.beats.2.title}}</h2><p>{{hero.beats.2.proof}}</p></li>
-            </ul>
-            <ul class="tools" aria-label="{{hero.tools}}">
-              <li class="tool" style="--i:0"><img src="/images/tools/html5.svg" alt="HTML" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:1"><img src="/images/tools/css.svg" alt="CSS" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:2"><img src="/images/tools/javascript.svg" alt="JavaScript" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:3"><img src="/images/tools/threejs.svg" alt="Three.js" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:4"><img src="/images/tools/figma.svg" alt="Figma" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:5"><img src="/images/tools/photoshop.svg" alt="Photoshop" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:6"><img src="/images/tools/after-effects.svg" alt="After Effects" width="28" height="28" decoding="async"></li>
-              <li class="tool" style="--i:7"><img src="/images/tools/premiere.svg" alt="Premiere Pro" width="28" height="28" decoding="async"></li>
-            </ul>
-            <div class="hero-ctas">
-              <a class="btn btn--signal" href="{{=wa}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg><span>{{cta.whatsapp}}</span></a>
-              <a class="btn btn--ghost" href="#work">{{cta.work}}</a>
-            </div>
-          </div>
+      <!-- The poster: a gold signal behind Ayoub, two tapes of what he makes. Layers move on transforms only (src/hero/index.js) -->
+      <div class="hero-stage">
+        <div class="hero-disc" aria-hidden="true"></div>
+        <div class="tape tape--back" aria-hidden="true"><div class="tape-track"><div class="tape-group"><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div><div class="tape-group"><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.0.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.1.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.2.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>{{sections.services.items.3.name}}</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div></div></div>
+        <picture class="hero-figure">
+          <source type="image/avif" srcset="/hero/ayoub-480.avif 480w, /hero/ayoub-720.avif 720w, /hero/ayoub-1080.avif 1080w" sizes="(min-width: 1024px) 44vw, 92vw">
+          <img src="/hero/ayoub-720.webp" srcset="/hero/ayoub-480.webp 480w, /hero/ayoub-720.webp 720w, /hero/ayoub-1080.webp 1080w" sizes="(min-width: 1024px) 44vw, 92vw" width="1344" height="2000" alt="{{hero.poster}}" fetchpriority="high" decoding="async">
+        </picture>
+        <div class="tape tape--front" aria-hidden="true"><div class="tape-track"><div class="tape-group"><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div><div class="tape-group"><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg><span>Ayoub Chekhab</span><svg class="tape-bat" viewBox="0 0 200 100"><use href="#bat"/></svg></div></div></div>
+      </div>
 
-          <div class="hero-stage-slot">
-            <div class="stage" id="stage">
-              <div class="stage-media">
-                <img class="stage-poster" src="/hero/poster-720.webp" srcset="/hero/poster-360.webp 360w, /hero/poster-540.webp 540w, /hero/poster-720.webp 720w" sizes="(min-width: 1024px) 34vw, 100vw" width="720" height="1280" alt="{{hero.poster}}" fetchpriority="high" decoding="async">
-              </div>
-              <span class="stage-sodium" aria-hidden="true"></span>
-              <span class="stage-torch" aria-hidden="true"></span>
-              <span class="stage-grain" aria-hidden="true"></span>
-            </div>
-          </div>
+      <div class="hero-copy">
+        <h1 class="hero-h1" id="heroTitle">{{hero.h1}}</h1>
+        <p class="hero-sub">{{hero.sub}}</p>
+        <div class="hero-ctas">
+          <a class="btn btn--signal" href="{{=wa}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg><span>{{cta.whatsapp}}</span></a>
+          <a class="btn btn--ghost" href="#work">{{cta.work}}</a>
         </div>
-        <div class="hero-progress" aria-hidden="true"><span></span></div>
+        <ul class="tools" aria-label="{{hero.tools}}">
+          <li class="tool" style="--i:0"><img src="/images/tools/html5.svg" alt="HTML" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:1"><img src="/images/tools/css.svg" alt="CSS" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:2"><img src="/images/tools/javascript.svg" alt="JavaScript" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:3"><img src="/images/tools/threejs.svg" alt="Three.js" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:4"><img src="/images/tools/figma.svg" alt="Figma" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:5"><img src="/images/tools/photoshop.svg" alt="Photoshop" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:6"><img src="/images/tools/after-effects.svg" alt="After Effects" width="28" height="28" decoding="async"></li>
+          <li class="tool" style="--i:7"><img src="/images/tools/premiere.svg" alt="Premiere Pro" width="28" height="28" decoding="async"></li>
+        </ul>
       </div>
     </section>
 

@@ -9,8 +9,10 @@
   min-height: 52px; padding: 0 24px; border-radius: 999px;
   font: 500 1rem/1.2 var(--f-body); white-space: nowrap;
   border: 1px solid transparent; cursor: pointer;
-  transition: background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+  transition: background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease), scale .16s var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
+.btn:active { scale: .97; }
 .btn svg { width: 20px; height: 20px; flex: none; }
 .btn--signal { background: var(--signal); color: var(--abyss); }
 .btn--signal:hover { background: #ffe07a; }
@@ -79,7 +81,7 @@
   .wa-float svg { width: 28px; height: 28px; }
 }
 @media (max-width: 1023px) {
-  .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  html .footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }   /* beats noir.css, loaded later */
 }
 
 /* Portal nav: the way back to the work; helpers */
