@@ -36,6 +36,8 @@ export function initHero({ onLenis } = {}) {
       if (!webglOK()) throw new Error('no WebGL');
       const live = await createBadge({ canvas: $('.badge-canvas', hero), area: hero, rtl: root.dir === 'rtl', rest: true });
       await intro;
+      // let the picture finish its drop-and-bounce, then take over where it rests
+      await Promise.all($('.badge-poster', hero).getAnimations().map(a => a.finished.catch(() => {})));
       root.classList.add('badge-live');
       live.start();
       hero.addEventListener('pointerdown', () => {

@@ -23,6 +23,11 @@ const STRAP_W = .15, STRAP_TILE = STRAP_W * 5;  // strap texture is 128 × 640
 const SEG = 12;                                 // strap particles after the anchor
 const SAMPLES = 72;                             // strap mesh rows
 const STEP = 1 / 120, MAX_STEPS = 6, ITER = 10;
+// The strap is rubber: each rope link corrects only part of its stretch per
+// pass, so pulling stretches it and letting go springs it back (it can't go
+// past STRETCH_MAX). Its rest length is calibrated so the card still hangs
+// exactly where the picture does.
+const ROPE_K = .36, STRETCH_MAX = 2.2, VMAX = .045;   // tuned offline: a pull and release bounces 3-4 times, settles in ~2.5 s
 const GRAVITY = 30, DAMP = .992;
 
 export function webglOK() {
@@ -151,16 +156,28 @@ export async function createBadge({ canvas, area, rtl = false, rest = false, onR
     anchor.set(ax, vh / 2 + .25, 0);
     const len = anchor.y - (vh / 2 - (slotPx / h) * vh);
     const first = segLen === .1;
-    segLen = len / SEG;
     view = { w: vw, h: vh, px: h };
+    if (first) calibrate(len);
+    segLen = len / SEG * cal;
     if (first) place(); else shift(anchor.x - old.x, anchor.y - old.y);
+  }
+  // Rubber sags under the card's weight: settle it a few times off screen and
+  // shorten the links until the hanging card lands on the picture's spot
+  let cal = 1;
+  function calibrate(len) {
+    for (let pass = 0; pass < 4; pass++) {
+      segLen = len / SEG * cal;
+      const keep = rest; rest = true; place(true); rest = keep;
+      for (let s = 0; s < 720; s++) { integrate(STEP); constrain(); }
+      cal *= len / (anchor.y - P[SEG * 3 + 1]);
+    }
   }
 
   // Start: swung 70° to one side, so the first thing it does is fall into place.
   // Taking over from the picture (rest), it starts where the picture hangs,
   // with a breath of sway so it is plainly alive.
-  function place() {
-    const ang = (rtl ? -1 : 1) * (rest ? .05 : 1.2);
+  function place(straight = false) {
+    const ang = straight ? 0 : (rtl ? -1 : 1) * (rest ? .05 : 1.2);
     const c = Math.cos(ang), sn = Math.sin(ang);
     const put = (i, x, y, z = 0) => {
       // hang straight down from the anchor, then rotate the whole thing around it
@@ -178,7 +195,6 @@ export async function createBadge({ canvas, area, rtl = false, rest = false, onR
 
   // ── Grabbing ──────────────────────────────────────────────
   const ray = new Raycaster(), ndc = new Vector2(), plane = new Plane(new Vector3(0, 0, 1), 0), hit = new Vector3();
-  let slack = 1;
   let grab = null;   // { w: [wTL, wTR, wBL, wBR], target: Vector3 }
   const toNdc = (x, y) => {
     const r = canvas.getBoundingClientRect();
@@ -218,28 +234,26 @@ export async function createBadge({ canvas, area, rtl = false, rest = false, onR
       for (let a = 0; a < 3; a++) {
         const p = P[k + a], v = (p - Q[k + a]) * DAMP;
         Q[k + a] = p;
-        P[k + a] = p + Math.max(-.07, Math.min(.07, v)) - (a === 1 ? g : 0);
+        P[k + a] = p + Math.max(-VMAX, Math.min(VMAX, v)) - (a === 1 ? g : 0);
       }
       // keep it in front of the background and off the camera
       P[k + 2] = Math.max(-.6, Math.min(.45, P[k + 2]));
     }
   }
-  function solve(a, b, rest, rope) {
+  function solve(a, b, rest, rope, k = 1) {
     const ia = a * 3, ib = b * 3;
     const dx = P[ib] - P[ia], dy = P[ib + 1] - P[ia + 1], dz = P[ib + 2] - P[ia + 2];
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
     if (rope && d <= rest) return;
     const wa = W[a], wb = W[b], ws = wa + wb;
     if (!ws) return;
-    const f = (d - rest) / d / ws;
+    const f = (d - rest) / d / ws * k;
     P[ia] += dx * f * wa; P[ia + 1] += dy * f * wa; P[ia + 2] += dz * f * wa;
     P[ib] -= dx * f * wb; P[ib + 1] -= dy * f * wb; P[ib + 2] -= dz * f * wb;
   }
   function constrain() {
     for (let it = 0; it < ITER; it++) {
-      // the hand first, then the strap and the card: the strap never stretches,
-      // so pulling past its reach just swings the card, and letting go never
-      // releases stored stretch as a throw
+      // the hand first, then the rubber strap, then the rigid card
       if (grab) {
         const ids = [TL, TR, BL, BR], w = grab.w;
         let gx = 0, gy = 0, gz = 0, w2 = 0;
@@ -248,14 +262,12 @@ export async function createBadge({ canvas, area, rtl = false, rest = false, onR
         for (let k = 0; k < 4; k++) { const b = ids[k] * 3; P[b] += kx * w[k]; P[b + 1] += ky * w[k]; P[b + 2] += kz * w[k]; }
       }
       P[0] = anchor.x; P[1] = anchor.y; P[2] = anchor.z;
-      for (let i = 0; i < SEG; i++) solve(i, i + 1, segLen, true);
+      for (let i = 0; i < SEG; i++) solve(i, i + 1, segLen, true, ROPE_K);
       for (let j = 0; j < rigid.length; j += 3) solve(rigid[j], rigid[j + 1], rigid[j + 2], false);
     }
-    // follow-the-leader: the strap gives like rubber while held (up to +22%)
-    // and eases back after; the excess goes away without adding speed
-    // (P and Q move together), so letting go never flings the card
-    slack = grab ? Math.min(1.22, slack + .01) : 1 + (slack - 1) * .96;
-    const lim = segLen * slack;
+    // follow-the-leader, as a safety: past STRETCH_MAX the extra goes away
+    // without adding speed (P and Q move together)
+    const lim = segLen * STRETCH_MAX;
     for (let i = 1; i <= SEG; i++) {
       const a = (i - 1) * 3, b = i * 3;
       const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2];
@@ -344,14 +356,15 @@ export async function createBadge({ canvas, area, rtl = false, rest = false, onR
   }
   function wake() { still = 0; if (!raf && visible) raf = requestAnimationFrame(frame); }
 
-  // Page scroll: the badge lags behind, then swings back
+  // Page scroll: the card turns on its strap, in place (it never drops onto
+  // the words below it)
   let lastY = scrollY;
   addEventListener('scroll', () => {
-    const dy = Math.max(-80, Math.min(80, scrollY - lastY));
+    const dy = Math.max(-60, Math.min(60, scrollY - lastY));
     lastY = scrollY;
-    if (!visible || !dy) return;
-    const k = (dy * view.h) / view.px * .3;
-    for (let i = 1; i < n; i++) P[i * 3 + 1] -= k * (i / n);
+    if (!visible || !dy || grab) return;
+    const k = dy * .0009;
+    for (const [id, sgn] of [[TL, 1], [BL, 1], [TR, -1], [BR, -1]]) P[id * 3 + 2] += k * sgn;
     wake();
   }, { passive: true });
 

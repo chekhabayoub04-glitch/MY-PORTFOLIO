@@ -98,6 +98,72 @@
   background: url(/hero/strap.webp) center bottom / 100% auto repeat-y;
 }
 .badge-live .badge-poster { opacity: 0; }
+/* Opening: it drops in on its rubber strap, bounces and swings, then rests
+   (a damped spring, generated from the same numbers the 3D strap uses; only
+   transform moves, on the compositor). The 3D takes over once it rests. */
+.badge-poster { transform-origin: 50% -55%; }
+.js .badge-poster { animation: badge-play 3.2s linear both paused; }   /* held at its first frame under the opening screen */
+.hero-in .badge-poster { animation-play-state: running; }
+@keyframes badge-play {
+  0.00% { transform: translateY(-26.00%) rotate(7.98deg); }
+  1.79% { transform: translateY(-20.61%) rotate(6.60deg); }
+  3.57% { transform: translateY(-10.36%) rotate(4.91deg); }
+  5.36% { transform: translateY(0.57%) rotate(3.08deg); }
+  7.14% { transform: translateY(4.91%) rotate(1.22deg); }
+  8.93% { transform: translateY(7.29%) rotate(-0.52deg); }
+  10.71% { transform: translateY(7.35%) rotate(-2.05deg); }
+  12.50% { transform: translateY(5.40%) rotate(-3.28deg); }
+  14.29% { transform: translateY(2.24%) rotate(-4.17deg); }
+  16.07% { transform: translateY(-2.39%) rotate(-4.69deg); }
+  17.86% { transform: translateY(-8.07%) rotate(-4.84deg); }
+  19.64% { transform: translateY(-10.75%) rotate(-4.66deg); }
+  21.43% { transform: translateY(-10.11%) rotate(-4.18deg); }
+  23.21% { transform: translateY(-6.80%) rotate(-3.48deg); }
+  25.00% { transform: translateY(-2.11%) rotate(-2.62deg); }
+  26.79% { transform: translateY(1.12%) rotate(-1.67deg); }
+  28.57% { transform: translateY(2.60%) rotate(-0.71deg); }
+  30.36% { transform: translateY(3.15%) rotate(0.20deg); }
+  32.14% { transform: translateY(2.77%) rotate(1.01deg); }
+  33.93% { transform: translateY(1.69%) rotate(1.66deg); }
+  35.71% { transform: translateY(0.29%) rotate(2.13deg); }
+  37.50% { transform: translateY(-2.18%) rotate(2.42deg); }
+  39.29% { transform: translateY(-4.02%) rotate(2.51deg); }
+  41.07% { transform: translateY(-4.50%) rotate(2.43deg); }
+  42.86% { transform: translateY(-3.69%) rotate(2.19deg); }
+  44.64% { transform: translateY(-1.98%) rotate(1.83deg); }
+  46.43% { transform: translateY(0.01%) rotate(1.39deg); }
+  48.21% { transform: translateY(0.78%) rotate(0.90deg); }
+  50.00% { transform: translateY(1.23%) rotate(0.40deg); }
+  51.79% { transform: translateY(1.28%) rotate(-0.07deg); }
+  53.57% { transform: translateY(0.97%) rotate(-0.49deg); }
+  55.36% { transform: translateY(0.44%) rotate(-0.84deg); }
+  57.14% { transform: translateY(-0.29%) rotate(-1.09deg); }
+  58.93% { transform: translateY(-1.31%) rotate(-1.25deg); }
+  60.71% { transform: translateY(-1.83%) rotate(-1.30deg); }
+  62.50% { transform: translateY(-1.77%) rotate(-1.26deg); }
+  64.29% { transform: translateY(-1.24%) rotate(-1.15deg); }
+  66.07% { transform: translateY(-0.45%) rotate(-0.97deg); }
+  67.86% { transform: translateY(0.16%) rotate(-0.74deg); }
+  69.64% { transform: translateY(0.43%) rotate(-0.49deg); }
+  71.43% { transform: translateY(0.54%) rotate(-0.23deg); }
+  73.21% { transform: translateY(0.49%) rotate(0.02deg); }
+  75.00% { transform: translateY(0.31%) rotate(0.24deg); }
+  76.79% { transform: translateY(0.07%) rotate(0.42deg); }
+  78.57% { transform: translateY(-0.33%) rotate(0.56deg); }
+  80.36% { transform: translateY(-0.67%) rotate(0.64deg); }
+  82.14% { transform: translateY(-0.78%) rotate(0.67deg); }
+  83.93% { transform: translateY(-0.66%) rotate(0.66deg); }
+  85.71% { transform: translateY(-0.37%) rotate(0.60deg); }
+  87.50% { transform: translateY(-0.03%) rotate(0.51deg); }
+  89.29% { transform: translateY(0.12%) rotate(0.39deg); }
+  91.07% { transform: translateY(0.21%) rotate(0.26deg); }
+  92.86% { transform: translateY(0.22%) rotate(0.13deg); }
+  94.64% { transform: translateY(0.18%) rotate(-0.00deg); }
+  96.43% { transform: translateY(0.09%) rotate(-0.12deg); }
+  98.21% { transform: translateY(-0.03%) rotate(-0.21deg); }
+  100.00% { transform: translateY(0.00%) rotate(0.00deg); }
+}
+@media (prefers-reduced-motion: reduce) { .js .badge-poster { animation: none; } }
 
 .badge-hint {
   position: absolute; z-index: 3; top: 76%; inset-inline-end: 24%;
