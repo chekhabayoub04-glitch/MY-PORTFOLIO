@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Conceptual originality: is this IDEA already common, even if the picture would look different?
+
+originality_check.py compares pixels. This compares what the idea says. For each concept it reports:
+  - the most similar studied ads (2,907 notes in knowledge-base/), with a similarity score
+  - worn-out executions it repeats, from the category's row in knowledge-base/saturation-map.md
+  - directions in the same set that are too close to each other
+Verdicts: FRESH, FAMILIAR (look at the matches and sharpen), WORN (replace the idea).
+
+Write each concept as one or two plain sentences: what we see and what it means. Example:
+  py concept_check.py --category coffee "A cup of coffee drawn as a battery charging up"
+  py concept_check.py --file concepts/concepts.md --category "real estate"   (one concept per "- " line or "## " heading)
+  py concept_check.py --json ...
+Exit code 1 if any concept is WORN. It is a word-level check: an idea described in very different words can
+slip through, and two different ideas sharing many words can look close. Read the matches before acting.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import KB_DIR, USER_DIR, cli, read_jsonl  # noqa: E402
+from semantic import build_idf, cosine, coverage, damp, related, tokens, vector  # noqa: E402
+
+SAT = KB_DIR / "saturation-map.md"
+
+
+def library():
+    rows = []
+    for f in ("pinterest-shortlist.jsonl", "research-shortlist.jsonl"):
+        rows += [r for r in read_jsonl(KB_DIR / f) if r.get("note")]
+    rows += [{"note": r.get("why", "") + " " + r.get("approach", ""), "url": r.get("url", ""), "ref": r.get("id", "")}
+             for r in read_jsonl(USER_DIR / "reference-index.jsonl")]
+    return rows
+
+
+def saturation():
+    out = []
+    for line in SAT.read_text(encoding="utf-8").splitlines():
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) == 3 and c[0] not in ("Category", "---") and not set(c[0]) <= set("-"):
+            items = [re.sub(r"\(.*?\)", "", i).strip(" .\"'") for i in re.split(r",|;| and (?=[a-z])", c[1])]
+            out.append((c[0], [i for i in items if len(tokens(i)) >= 1], c[2]))
+    return out
+
+
+def rows_for(category, sat):
+    if not category:
+        return sat
+    q = set(tokens(category))
+    hit = [r for r in sat if q & set(tokens(r[0])) or coverage(category, r[0], loose=True) >= .5]
+    return hit + [r for r in sat if r[0].lower().startswith("trend")]
+
+
+def parse_file(p: Path):
+    t = p.read_text(encoding="utf-8")
+    if p.suffix == ".json":
+        d = json.loads(t)
+        return [x if isinstance(x, str) else " ".join(str(v) for v in x.values()) for x in d]
+    heads = re.split(r"^#{2,3} ", t, flags=re.M)
+    if len(heads) > 2:
+        return [" ".join(h.split("\n")[:6]) for h in heads[1:]]
+    lines = [re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", l) for l in t.splitlines() if re.match(r"^\s*(?:[-*•]|\d+[.)])\s+\S", l)]
+    return lines or [l.strip() for l in t.splitlines() if len(l.split()) >= 4 and not l.startswith("#")]
+
+
+def cached_lib_vectors(lib, enc):
+    import hashlib
+    import numpy as np
+    from _common import cached
+    notes = [r["note"] for r in lib]
+    key = hashlib.sha256("\n".join(notes).encode("utf-8")).digest()
+    return cached("embed-lib", key, lambda: enc(notes).tolist())[0]
+
+
+def check(concepts, category, top=5, embed=False):
+    lib = library()
+    idf = build_idf([r["note"] for r in lib] + concepts)
+    vecs = [(r, vector(r["note"], idf)) for r in lib]
+    sat = rows_for(category, saturation())
+    res = []
+    # Words shared by the category or by most of the options describe the product, not the idea: damp them.
+    shared = set(tokens(category or ""))
+    shared |= {w for t in shared for w in related(t)} if category else set()
+    if len(concepts) > 1:
+        cnt = {}
+        for c in concepts:
+            for t in set(tokens(c)):
+                cnt[t] = cnt.get(t, 0) + 1
+        shared |= {t for t, n in cnt.items() if n > len(concepts) / 2}
+    cv = [damp(vector(c, idf), shared) for c in concepts]
+    vecs = [(r, damp(v, shared)) for r, v in vecs]
+    E = None
+    if embed:
+        from semantic import embedder
+        enc = embedder()
+        if enc is None:
+            print("embeddings unavailable (sentence-transformers or the model not installed): word matching only", file=sys.stderr)
+        else:
+            import numpy as np
+            E = enc(concepts) @ np.asarray(cached_lib_vectors(lib, enc)).T
+    for i, c in enumerate(concepts):
+        lex = [cosine(cv[i], v) for _, v in vecs]
+        if E is not None:  # meaning across languages; embedding cosines run ~.25 higher than word cosines
+            lex = [max(a_, float(e) - .25) for a_, e in zip(lex, E[i])]
+        sims = sorted(zip(lex, (r for r, _ in vecs)), key=lambda x: -x[0])[:top]
+        worn = []
+        for cat, items, _ in sat:
+            for it in items:
+                cov = coverage(it, c)
+                if cov >= 0.67 and (len(tokens(it)) >= 2 or (cov == 1 and len(tokens(it)[0]) > 3)):
+                    worn.append({"category": cat, "execution": it, "match": round(cov, 2)})
+        peers = [j + 1 for j in range(len(concepts)) if j != i and cosine(cv[i], cv[j]) >= 0.45]
+        top_sim = sims[0][0] if sims else 0
+        close = [s for s, _ in sims if s >= 0.42]
+        near = [s for s in close if s >= 0.6]  # a shared audience (parents, office workers) alone lands around 0.5
+        verdict = "WORN" if worn or len(near) >= 2 else "FAMILIAR" if close or top_sim >= 0.35 or peers else "FRESH"
+        res.append({"concept": c, "verdict": verdict, "worn_executions": worn[:5], "too_close_to_directions": peers,
+                    "nearest": [{"score": round(s, 2), "note": r["note"][:160], "url": r.get("url", "")} for s, r in sims],
+                    "open_space": [o for cat, _, o in sat if not cat.lower().startswith("trend")][:2]})
+    return res, len(lib), [r[0] for r in sat]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("concept", nargs="*")
+    ap.add_argument("--file")
+    ap.add_argument("--category", help="client category, to read its saturation-map row (e.g. coffee, real estate)")
+    ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--embed", action="store_true", help="also match by meaning with local multilingual embeddings, if installed (never downloads)")
+    a = ap.parse_args()
+    concepts = list(a.concept) + (parse_file(Path(a.file)) if a.file else [])
+    if not concepts:
+        ap.error("give at least one concept, or --file")
+    res, n, cats = check(concepts, a.category, a.top, a.embed)
+    if a.json:
+        print(json.dumps({"compared": n, "categories": cats, "results": res}, ensure_ascii=False, indent=1))
+    else:
+        print(f"compared with {n} studied ads; saturation rows: {', '.join(cats) or 'none'}\n")
+        for i, r in enumerate(res, 1):
+            print(f"{i}. {r['verdict']}  {r['concept'][:110]}")
+            for w in r["worn_executions"]:
+                print(f"   worn in {w['category']}: {w['execution']}")
+            if r["too_close_to_directions"]:
+                print(f"   too close to direction(s) {r['too_close_to_directions']}: make them differ in idea, not look")
+            for m in r["nearest"][:3]:
+                print(f"   {m['score']:.2f}  {m['note'][:110]}  {m['url']}")
+            if r["verdict"] != "FRESH" and r["open_space"]:
+                print(f"   open space: {r['open_space'][0][:160]}")
+            print()
+    sys.exit(1 if any(r["verdict"] == "WORN" for r in res) else 0)
+
+
+if __name__ == "__main__":
+    cli(main)

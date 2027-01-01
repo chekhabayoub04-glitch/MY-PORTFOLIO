@@ -1,0 +1,4 @@
+interface:
+  display_name: "Social Media Ad Design"
+  short_description: "Original social ads, from brief to finished PNG"
+  default_prompt: "Use $social-media-ad-design to make an Instagram ad for my product."

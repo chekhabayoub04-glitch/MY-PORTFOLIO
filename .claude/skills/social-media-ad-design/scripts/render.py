@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Render HTML ad designs to export-ready PNGs (and a layout map for validation).
+
+The HTML is the editable source: real text, real fonts, real CSS. render.py
+opens it in headless Chromium (Playwright), waits for web fonts and images,
+and captures the canvas element at exact pixel size.
+
+Canvas: the element matching `[data-canvas]`, else `.canvas`, else the viewport.
+Formats: pass one or more `--format WxH`. Before load, <html> gets
+`data-format="WxH"`, `data-ratio="square|portrait|story|landscape"` and CSS
+variables --w/--h, so ONE file can recompose per format with CSS, e.g.
+  html[data-ratio="story"] .headline { top: 420px; font-size: 150px }
+or keep one HTML file per format — both work.
+
+Layout map (`<png>.layout.json`): every visible text block with its box, font
+size/family/weight, colour and text, plus elements marked
+data-role="logo|product|cta|legal|headline" — used by design_validation.py. Contrast is
+measured from the rendered pixels; files and fonts that failed to load are listed under "problems".
+Mark an intended edge crop with data-bleed and intended text-on-text with data-overlap.
+Mark lettering that is part of a picture (a calendar's dates, a pack label) with data-art: it is not checked as copy.
+
+Meta recommends 1440px-wide uploads: add --scale 1.3334 (1080x1350 -> 1440x1800).
+
+Examples:
+  py render.py designs/d1.html --format 1080x1350
+  py render.py designs/d1.html --format 1080x1350 --format 1080x1920 --format 1080x1080 --thumb
+  py render.py designs/*.html --outdir exports --scale 2
+Requires: pip install playwright && python -m playwright install chromium
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import cli, eprint, expand, parse_format  # noqa: E402
+
+LAYOUT_JS = r"""
+(canvasSel) => {
+  const canvas = canvasSel ? document.querySelector(canvasSel) : null;
+  const root = canvas || document.body;
+  const cb = canvas ? canvas.getBoundingClientRect() : {left:0, top:0, width: innerWidth, height: innerHeight, right: innerWidth, bottom: innerHeight};
+  const out = {canvas: {w: cb.width, h: cb.height}, elements: [], problems: []};
+  const vis = (el) => { const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none'; };
+  const box = (r) => ({x: Math.round(r.left - cb.left), y: Math.round(r.top - cb.top), w: Math.round(r.width), h: Math.round(r.height)});
+  // type size as drawn: CSS size times every transform / SVG viewBox scale above it
+  const scaleOf = (el) => {
+    if (el.getScreenCTM) { const m = el.getScreenCTM(); if (m) return Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1; }
+    let k = 1;
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const t = getComputedStyle(e).transform;
+      if (t && t !== 'none') { const m = new DOMMatrix(t); k *= Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1; }
+    }
+    return k;
+  };
+  const blurOf = (el) => { let b = 0; for (let e = el; e; e = e.parentElement) { const m = /blur\(([\d.]+)px\)/.exec(getComputedStyle(e).filter || ''); if (m) b += parseFloat(m[1]); } return b; };
+  const opacityOf = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity); return o; };
+  // any CSS colour format -> rgba()
+  const cx = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true});
+  const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return `rgba(${d[0]}, ${d[1]}, ${d[2]}, ${+(d[3] / 255).toFixed(3)})`; };
+  // share of the text box hidden by an ancestor that clips its overflow (glyph boxes have slack above and below)
+  const clippedBy = (el, r, fs) => {
+    for (let e = el; e && e !== root; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const c = e.getBoundingClientRect();
+      if (c.top - r.top > fs * .3 || r.bottom - c.bottom > fs * .3 || c.left - r.left > fs * .08 || r.right - c.right > fs * .08) return true;
+    }
+    return false;
+  };
+  // one box per letter (first 400), to notice words that are partly hidden
+  const charBoxes = (el) => {
+    const o = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange();
+    for (let t; (t = w.nextNode()) && o.length < 400;) for (let i = 0; i < t.length && o.length < 400; i++) {
+      if (!/[\p{L}\p{N}]/u.test(t.data[i])) continue;
+      r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect();
+      if (b.width > 1) o.push(box(b));
+    }
+    return o;
+  };
+  // share of letters partly under a later, opaque box (a button over the last line): the glyph still shows, so pixels alone miss it
+  const solid = (e) => { const s = getComputedStyle(e), m = s.backgroundColor.match(/[\d.]+/g) || []; return m.length >= 3 && (m.length < 4 || +m[3] > .9) && opacityOf(e) > .9; };
+  const underBox = (el) => {
+    let n = 0, hit = 0;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange();
+    for (let t; (t = w.nextNode()) && n < 400;) for (let i = 0; i < t.length && n < 400; i++) {
+      if (!/[\p{L}\p{N}]/u.test(t.data[i])) continue;
+      r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect();
+      if (b.width <= 1) continue;
+      n++;
+      hit += [.35, .55, .75].some(f => {
+        for (const e of document.elementsFromPoint(b.x + b.width / 2, b.y + b.height * f)) { if (el.contains(e) || e.contains(el)) return false; if (solid(e)) return true; }
+        return false;
+      });
+    }
+    return n ? +(hit / n).toFixed(3) : 0;
+  };
+  const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-\w+(-\w+)?|-apple-system|blinkmacsystemfont|math|emoji)$/i;
+  const fontSeen = {};
+  // A font that loaded can still lack a script: the browser then borrows another face for those letters, silently.
+  const SCRIPTS = [['Devanagari', /[\u0900-\u097F]/g], ['Bengali', /[\u0980-\u09FF]/g], ['Gurmukhi', /[\u0A00-\u0A7F]/g], ['Gujarati', /[\u0A80-\u0AFF]/g],
+    ['Tamil', /[\u0B80-\u0BFF]/g], ['Telugu', /[\u0C00-\u0C7F]/g], ['Kannada', /[\u0C80-\u0CFF]/g], ['Malayalam', /[\u0D00-\u0D7F]/g], ['Arabic', /[\u0600-\u06FF]/g], ['Cyrillic', /[\u0400-\u04FF]/g], ['Greek', /[\u0370-\u03FF]/g]];
+  // Web fonts declare which letters they cover (unicode-range). If a family has faces but none covers a script used, the browser borrowed another face.
+  const ranges = (fam) => [...document.fonts].filter(f => f.family.replace(/["']/g, '') === fam).map(f => f.unicodeRange.split(',').map(r => {
+    const [a, b] = r.trim().replace(/^U\+/i, '').split('-'); const lo = parseInt(a.replace(/\?/g, '0'), 16); return [lo, b ? parseInt(b, 16) : parseInt(a.replace(/\?/g, 'F'), 16)];
+  })).flat();
+  const noGlyphs = (fam, s, txt) => {
+    if (!fam || GENERIC.test(fam)) return '';
+    const rs = ranges(fam);
+    if (!rs.length) return '';
+    for (const [name, re] of SCRIPTS) {
+      const t = txt.match(re) || [];
+      if (t.length && !t.some(ch => rs.some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b))) return name;
+    }
+    return '';
+  };
+  const fontMissing = (fam, s, txt) => {
+    if (!fam || GENERIC.test(fam)) return false;
+    const face = `${s.fontStyle.startsWith('italic') ? 'italic' : 'normal'} ${s.fontWeight} 72px`;
+    // web fonts load per script: a Devanagari-only block never fetches the Latin file, so measure the block's own letters
+    const latin = /[A-Za-z]/.test(txt), sample = latin ? 'mmmwwwiiilll10QRg&@' : txt.slice(0, 40), key = face + fam + (latin ? '' : sample);
+    if (key in fontSeen) return fontSeen[key];
+    const w = (f) => { cx.font = `${face} ${f}`; return cx.measureText(sample).width; };
+    return fontSeen[key] = ['monospace', 'serif', 'sans-serif'].every(g => Math.abs(w(`"${fam}", ${g}`) - w(g)) < .01);
+  };
+  const seen = new Set();
+  // text blocks: elements that directly own non-empty text nodes
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n, id = 0;
+  const textEls = [];
+  while ((n = walker.nextNode())) {
+    const t = n.textContent.replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    const el = n.parentElement;
+    if (!el || seen.has(el) || /^(script|style|title|desc|noscript|template)$/i.test(el.tagName) || !vis(el)) continue;
+    seen.add(el);
+    const range = document.createRange(); range.selectNodeContents(el);
+    const svg = el instanceof SVGElement;
+    const r = svg ? el.getBoundingClientRect() : range.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const s = getComputedStyle(el), txt = (svg ? el.textContent : el.innerText).replace(/\s+/g, ' ').trim();
+    const roleEl = el.closest('[data-role]'), fam = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const fs = parseFloat(s.fontSize) * scaleOf(el), bleed = !!el.closest('[data-bleed]');
+    el.setAttribute('data-smad-t', id);
+    const par = el.parentElement.closest('[data-smad-t]');
+    textEls.push([el, out.elements.length]);
+    out.elements.push({kind: 'text', id: id++, parent: par ? +par.dataset.smadT : null, role: roleEl ? roleEl.dataset.role : '', text: txt.slice(0, 200),
+      box: box(r), font_size: +fs.toFixed(2), font_family: fam, font_weight: s.fontWeight, color: rgba(s.color), opacity: +opacityOf(el).toFixed(3), blur: +(blurOf(el) * scaleOf(el)).toFixed(2),
+      align: s.textAlign, bleed, svg, tracking: (parseFloat(s.letterSpacing) || 0) / parseFloat(s.fontSize), line_height: parseFloat(s.lineHeight) * scaleOf(el) || null, lines: r.height / ((parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2) * scaleOf(el)), overlap_ok: !!el.closest('[data-overlap]'), art: !!el.closest('[data-art]'), clipped: clippedBy(el, r, fs),
+      chars: charBoxes(el), under_box: svg ? 0 : underBox(el),
+      words: txt.split(/\s+/).filter(Boolean).length});
+    if (fontMissing(fam, s, txt)) out.problems.push({kind: 'font', what: fam});
+    else if (noGlyphs(fam, s, txt)) out.problems.push({kind: 'font', what: `${fam} has no ${noGlyphs(fam, s, txt)} letters, so the browser drew them in another typeface`});
+  }
+  // a child can own text before its parent does (<div><i>3</i>Line 3</div>): link parents once all are marked
+  for (const [el, k] of textEls) { const p = el.parentElement && el.parentElement.closest('[data-smad-t]'); out.elements[k].parent = p ? +p.dataset.smadT : null; }
+  for (const el of root.querySelectorAll('[data-role]')) {
+    if (!vis(el)) continue;
+    const r = el.getBoundingClientRect();
+    out.elements.push({kind: 'role', role: el.dataset.role, box: box(r), bleed: !!el.closest('[data-bleed]')});
+  }
+  out.images = [...root.querySelectorAll('img')].filter(i => vis(i) && i.naturalWidth).slice(0, 12).map(i => ({src: (i.getAttribute('src') || '').slice(-60), box: box(i.getBoundingClientRect())}));
+  for (const i of root.querySelectorAll('img')) if (vis(i) && i.complete && !i.naturalWidth) out.problems.push({kind: 'image', what: (i.getAttribute('src') || '(no src)').slice(0, 120)});
+  out.problems = [...new Map(out.problems.map(p => [p.kind + p.what, p])).values()];
+  return out;
+}
+"""
+
+# Forces only the glyph fill, so borders, icons and shapes that use currentColor stay put.
+FILL_CSS = ("*{transition:none!important;animation-play-state:paused!important;caret-color:transparent!important;text-shadow:none!important;"
+            "-webkit-text-stroke-color:transparent!important;text-decoration-color:transparent!important}")
+
+
+def measure_text(page, shoot, layout: dict, scale: float) -> None:
+    """Measure each text block from pixels: the page without its text, with black text and with white text.
+    Where black and white differ there is a glyph; comparing the real render with the text-free one at
+    those pixels gives the contrast a viewer sees, whatever mix of opacity, gradients, colour formats or
+    overlays produced it. Also finds text blocks whose letters touch."""
+    import numpy as np
+    from visual_analysis import rel_lum_array
+    texts = [e for e in layout["elements"] if e["kind"] == "text"]
+    if not texts:
+        return
+    real = shoot()
+    page.evaluate("""css => { const s = document.createElement('style'); s.id = 'smad-fill'; document.head.append(s);
+      window.__fill = (c, only) => { s.textContent = css + (only == null ? `*{-webkit-text-fill-color:${c}!important}svg text,svg tspan{fill:${c}!important}`
+        : `*{-webkit-text-fill-color:transparent!important}svg text,svg tspan{fill:transparent!important}[data-smad-t="${only}"],[data-smad-t="${only}"] *{-webkit-text-fill-color:${c}!important}svg text[data-smad-t="${only}"],svg tspan[data-smad-t="${only}"],[data-smad-t="${only}"] text,[data-smad-t="${only}"] tspan{fill:${c}!important}`); };
+      for (const e of document.querySelectorAll('*')) if ((getComputedStyle(e).webkitBackgroundClip || '').includes('text')) e.style.setProperty('background-image', 'none', 'important'); }""", FILL_CSS)
+
+    def fill(colour, only=None):
+        page.evaluate("([c, o]) => window.__fill(c, o)", [colour, only])
+        return shoot().astype(np.int16)
+    bare, black, white = fill("transparent"), fill("#000"), fill("#fff")
+    cover = np.abs(white - black).max(axis=2)
+    H, W = cover.shape
+
+    def window(b, pad=0):
+        x0, y0 = int(max(0, b["x"] * scale - pad)), int(max(0, b["y"] * scale - pad))
+        return slice(y0, int(min(H, (b["y"] + b["h"]) * scale + pad)) + 1), slice(x0, int(min(W, (b["x"] + b["w"]) * scale + pad)) + 1)
+
+    for e in texts:
+        ys, xs = window(e["box"])
+        letters = e.pop("chars", [])
+        c = cover[ys, xs]
+        peak = int(c.max()) if c.size else 0
+        if peak < 8:
+            e["measured"] = {"visible": False}
+            continue
+        core = c >= 0.85 * peak
+        gone = sum(1 for b in letters if not cover[window(b)].size or cover[window(b)].max() < 0.25 * peak)
+        la, lb = rel_lum_array(real[ys, xs].reshape(-1, 3)), rel_lum_array(bare[ys, xs].reshape(-1, 3))
+        r2 = np.where(core, ((np.maximum(la, lb) + .05) / (np.minimum(la, lb) + .05)).reshape(c.shape), 0)
+        # Smoothed edge pixels read weaker than the stroke they belong to, so each takes the best value within
+        # about a stroke's width. A whole letter on a bad patch of background still reads as bad.
+        for _ in range(min(8, max(2, round(e["font_size"] * scale * .07)))):
+            g = r2.copy()
+            g[1:] = np.maximum(g[1:], r2[:-1]); g[:-1] = np.maximum(g[:-1], r2[1:])
+            g[:, 1:] = np.maximum(g[:, 1:], r2[:, :-1]); g[:, :-1] = np.maximum(g[:, :-1], r2[:, 1:])
+            r2 = g
+        ratio = r2[core]
+        ry, rx = np.flatnonzero(core.any(1)), np.flatnonzero(core.any(0))
+        ink = {"x": round((xs.start + int(rx[0])) / scale, 1), "y": round((ys.start + int(ry[0])) / scale, 1),
+               "w": round(int(rx[-1] - rx[0] + 1) / scale, 1), "h": round(int(ry[-1] - ry[0] + 1) / scale, 1)}
+        e["measured"] = {"visible": True, "ink": ink, "hidden_letters": round(gone / max(1, len(letters)), 3), "contrast": round(float(np.median(ratio)), 2), "contrast_low": round(float(np.percentile(ratio, 10)), 2),
+                         "share_below_3": round(float((ratio < 2.95).mean()), 3), "share_below_4_5": round(float((ratio < 4.45).mean()), 3)}
+
+    # letters touching letters: only blocks whose boxes meet get their own pass
+    fam = {e["id"]: e.get("parent") for e in texts}
+
+    def related(a, b):
+        for x, y in ((a, b), (b, a)):
+            while x is not None:
+                if x == y:
+                    return True
+                x = fam[x]
+        return False
+
+    def meet(a, b):
+        p, q = a["box"], b["box"]
+        return p["x"] < q["x"] + q["w"] and q["x"] < p["x"] + p["w"] and p["y"] < q["y"] + q["h"] and q["y"] < p["y"] + p["h"]
+    pairs = [(a, b) for i, a in enumerate(texts) for b in texts[i + 1:] if not related(a["id"], b["id"]) and meet(a, b)][:40]
+    ink, hits = {}, []
+    for a, b in pairs:
+        for e in (a, b):
+            if e["id"] not in ink:
+                ink[e["id"]] = np.abs(fill("#fff", e["id"]) - fill("#000", e["id"])).max(axis=2) > 60
+        small = min(a["font_size"], b["font_size"]) * scale
+        r = max(1, int(small * .06))
+        m = ink[a["id"]]
+        grown = m.copy()
+        for k in range(1, r + 1):  # cheap dilation: letters closer than ~6% of the smaller size count as touching
+            grown[k:] |= m[:-k]; grown[:-k] |= m[k:]; grown[:, k:] |= m[:, :-k]; grown[:, :-k] |= m[:, k:]
+        if int((grown & ink[b["id"]]).sum()) > 4:
+            hits.append({"a": a["text"][:40], "b": b["text"][:40], "ok": a["overlap_ok"] or b["overlap_ok"]})
+    layout["overlaps"] = hits
+
+
+# Steadier output (a few edge pixels can still differ by a shade between runs): one raster thread, no GPU raster, and plain grey edge smoothing (no coloured LCD fringes in an export).
+RASTER = ["--disable-lcd-text", "--disable-gpu", "--disable-gpu-rasterization", "--num-raster-threads=1", "--disable-partial-raster",
+          "--font-render-hinting=none", "--force-color-profile=srgb"]
+
+
+def ratio_name(w: int, h: int) -> str:
+    r = w / h
+    if abs(r - 1) < 0.05:
+        return "square"
+    if r < 0.66:
+        return "story"
+    if r < 1:
+        return "portrait"
+    return "landscape"
+
+
+UNQUOTED_CLOSE = re.compile(r"""\s[\w:-]+=[^\s"'>=]+/>""")
+
+
+def lint_source(html_path: Path) -> list[str]:
+    """In HTML an unquoted value swallows the slash of '/>' (fill=white/> means fill="white/"), so the SVG
+    element never closes and everything after it nests inside it: masks hide all, filters turn to noise."""
+    try:
+        text = html_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return [f"{html_path.name}:{text.count(chr(10), 0, m.start()) + 1}: unquoted value before '/>' ({m.group().strip()}); quote it"
+            for m in UNQUOTED_CLOSE.finditer(text)][:5]
+
+
+def render(html_path: Path, fmt: str, outdir: Path, scale: float, thumb: bool, browser, art: bool = False) -> Path:
+    w, h = parse_format(fmt)
+    ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=scale)
+    page = ctx.new_page()
+    failed: list[str] = []
+    page.on("requestfailed", lambda r: failed.append(r.url))
+    page.on("response", lambda r: failed.append(r.url) if r.status >= 400 else None)
+    set_fmt = (f"(()=>{{const d=document.documentElement; if(!d) return;"
+               f"d.dataset.format='{w}x{h}'; d.dataset.ratio='{ratio_name(w, h)}';"
+               f"d.style.setProperty('--w','{w}px'); d.style.setProperty('--h','{h}px');}})()")
+    # set early for page scripts that read it, and again after parse (the <html> element doesn't exist yet at init)
+    page.add_init_script(f"document.addEventListener('DOMContentLoaded',()=>{set_fmt});")
+    page.goto(html_path.resolve().as_uri(), wait_until="networkidle")
+    page.evaluate(set_fmt)
+    page.evaluate("document.fonts.ready")
+    page.evaluate("Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => {i.onload=i.onerror=r})))")
+    page.wait_for_timeout(150)
+    sel = None
+    for cand in ("[data-canvas]", ".canvas"):
+        if page.query_selector(cand):
+            sel = cand
+            break
+    stem = f"{html_path.stem}-{w}x{h}"
+    png = outdir / f"{stem}.png"
+    if sel:
+        el = page.query_selector(sel)
+        bb = el.bounding_box()
+        if abs(bb["width"] - w) > 1 or abs(bb["height"] - h) > 1:
+            eprint(f"  warning: canvas is {bb['width']:.0f}x{bb['height']:.0f}, expected {w}x{h} — size it with var(--w)/var(--h) or fixed px")
+        el.screenshot(path=str(png))
+    else:
+        page.screenshot(path=str(png), clip={"x": 0, "y": 0, "width": w, "height": h})
+    layout = page.evaluate(LAYOUT_JS, sel)
+
+    def shoot():
+        import io
+        import numpy as np
+        from PIL import Image
+        raw = page.query_selector(sel).screenshot() if sel else page.screenshot(clip={"x": 0, "y": 0, "width": w, "height": h})
+        return np.asarray(Image.open(io.BytesIO(raw)).convert("RGB"))
+    known = {p["what"].split("/")[-1] for p in layout["problems"]}
+    for u in dict.fromkeys(failed):
+        name = u.split("?")[0].split("/")[-1]
+        kind = "font" if re.search(r"fonts\.|\.(woff2?|ttf|otf)", u) else "image" if re.search(r"\.(png|jpe?g|webp|gif|svg|avif)(\?|$)", u, re.I) else "file"
+        if name not in known and not name.startswith("favicon"):
+            layout["problems"].append({"kind": kind, "what": u[-120:]})
+    measure_text(page, shoot, layout, scale)
+    for pr in layout["problems"]:
+        eprint(f"  warning: {pr['kind']} did not load: {pr['what']}")
+    layout.update({"format": f"{w}x{h}", "source": str(html_path), "scale": scale})
+    png.with_suffix(".layout.json").write_text(json.dumps(layout, indent=1), encoding="utf-8")
+    if art:  # everything except live text, for the artwork layer under editable type in Photoshop or Figma
+        page.evaluate("document.getElementById('smad-fill')?.remove()")  # the contrast probe's own override
+        page.add_style_tag(content="*:not([data-art]):not([data-art] *){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;"
+                                   "-webkit-text-stroke:0!important;caret-color:transparent!important}"
+                                   "text:not([data-art] text){fill:transparent!important;stroke:none!important}")
+        page.wait_for_timeout(50)
+        artp = outdir / f"{stem}-art.png"
+        (page.query_selector(sel).screenshot(path=str(artp)) if sel
+         else page.screenshot(path=str(artp), clip={"x": 0, "y": 0, "width": w, "height": h}))
+    if thumb:
+        from PIL import Image
+        im = Image.open(png)
+        tw = 360
+        im.resize((tw, round(im.height * tw / im.width)), Image.LANCZOS).save(png.with_name(png.stem + "-thumb.png"))
+    ctx.close()
+    return png
+
+
+def launch_browser(p):
+    """Bundled Chromium first; then installed Edge/Chrome; then any Chromium already in the Playwright cache."""
+    import os
+    errors = []
+    try:
+        return p.chromium.launch(args=RASTER)
+    except Exception as e:
+        errors.append(f"bundled: {str(e).splitlines()[0][:100]}")
+    for ch in ("msedge", "chrome"):
+        try:
+            return p.chromium.launch(args=RASTER, channel=ch)
+        except Exception as e:
+            errors.append(f"{ch}: {str(e).splitlines()[0][:80]}")
+    roots = [Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "")),
+             Path.home() / "AppData/Local/ms-playwright", Path.home() / ".cache/ms-playwright",
+             Path.home() / "Library/Caches/ms-playwright"]
+    pats = ["chromium-*/chrome-win*/chrome.exe", "chromium-*/chrome-linux*/chrome",
+            "chromium-*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium"]
+    for root in roots:
+        if root and root.is_dir():
+            for pat in pats:
+                for exe in sorted(root.glob(pat), reverse=True):
+                    try:
+                        return p.chromium.launch(args=RASTER, executable_path=str(exe))
+                    except Exception as e:
+                        errors.append(f"{exe.parent.parent.name}: {str(e).splitlines()[0][:60]}")
+    sys.exit("could not start a browser:\n  " + "\n  ".join(errors) +
+             "\nRun: python -m playwright install chromium")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("html", nargs="+")
+    ap.add_argument("--format", action="append", help="WxH, repeatable (default 1080x1350)")
+    ap.add_argument("--outdir", default="exports")
+    ap.add_argument("--scale", type=float, default=1.0, help="device scale (2 = @2x export)")
+    ap.add_argument("--thumb", action="store_true", help="also write a 360px-wide phone-scale preview")
+    ap.add_argument("--art", action="store_true", help="also write <name>-art.png: the design without its live text, for Photoshop or Figma")
+    a = ap.parse_args()
+    formats = a.format or ["1080x1350"]
+    for fmt in formats:
+        parse_format(fmt)
+    files = [Path(p) for p in expand(a.html)]
+    outdir = Path(a.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        sys.exit("playwright missing: pip install playwright && python -m playwright install chromium")
+    with sync_playwright() as p:
+        browser = launch_browser(p)
+        for f in files:
+            for warn in lint_source(f):
+                print("WARN", warn, file=sys.stderr)
+            for fmt in formats:
+                png = render(f, fmt, outdir, a.scale, a.thumb, browser, a.art)
+                print(png)
+        browser.close()
+
+
+if __name__ == "__main__":
+    cli(main)

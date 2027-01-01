@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Search the studied references (Pinterest and Behance) by brief: words, taxonomy codes, idea engine. Prints links, optional visual board.
+
+  py pin_search.py "coffee ice" --limit 12
+  py pin_search.py --codes FOOD,CONC --engine E4 --board out.jpg --lib <library folder>
+  py pin_search.py --like "a mother checks the time while the kettle boils"   search by meaning, not keywords
+  py pin_search.py --engines                       list engines with match counts
+  py pin_search.py build --lib <library>           rebuild knowledge-base/pinterest-shortlist.jsonl after new research
+
+Searches two files in knowledge-base/ (links and notes only, no images): pinterest-shortlist.jsonl, rebuilt by "build",
+and research-shortlist.jsonl, hand-written notes from later research (Pinterest searches, Behance case studies).
+--board draws the second file's images from the web; the first file's images need the local library (--lib).
+Engines were hand-assigned (one primary engine per pin) from the viewing notes, for the idea-led pins only.
+Some engines have very few examples: run --engines to see how many examples each has.
+Whole words and plurals match ("app" no longer finds "apple"), related words count for less, and weak matches are
+dropped rather than used to fill the list. Results are capped per board so one collector's taste does not fill the list.
+"""
+import argparse, json, re, sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import cli, load_image  # noqa: E402
+KB = Path(__file__).resolve().parent.parent / "knowledge-base" / "pinterest-shortlist.jsonl"
+EXTRA = KB.with_name("research-shortlist.jsonl")
+ENGINES = {
+    "E1": "Object becomes another thing",
+    "E2": "Type and image interact",
+    "E3": "Made of real things (letters, numbers)",
+    "E4": "Scale shock",
+    "E5": "Problem caught in the act",
+    "E6": "Consequence played straight",
+    "E7": "Data as drama",
+    "E8": "Witty or long headline",
+    "E9": "The medium does the work",
+    "E10": "Monochrome product world",
+    "E11": "Balanced set design",
+    "E12": "Rebus sentence",
+    "E13": "Brand code as hero graphic",
+    "E14": "Macro sensation",
+    "E15": "Figure becomes symbol",
+    "E16": "Contraption still life",
+    "E17": "Borrowed icon or hero",
+    "E18": "Burden made of words",
+    "E19": "Many units, one picture",
+    "E20": "Shadow or reflection reveals",
+    "E21": "Double read",
+    "E22": "Erased or pixelated",
+    "E23": "Borrowed sign or interface",
+    "E24": "Landscape as symbol",
+    "E25": "Material truth",
+    "E26": "Right place, right moment",
+    "E27": "Line that edits itself",
+    "E28": "Deliberate flaw",
+    "E29": "Ordinary thing given prestige",
+}
+
+# Subject words: what else the notes might call it, and the category code that covers it (only for broad categories).
+# A query word listed here is a subject; results must match at least one subject. Others ("ice", "running") only sharpen.
+SUBJECTS = [
+    ("skincare serum moisturiser moisturizer lotion sunscreen spf", "skin vaseline nivea moisturizer cream_jar face_cream eye_cream acne", "BEAUTY"),
+    ("beauty cosmetic makeup mascara", "lipstick eyeshadow mascara nail", "BEAUTY"),
+    ("perfume fragrance cologne", "scent", None), ("shampoo haircare salon haircut hairdresser barber", "hair conditioner scissors comb", None),
+    ("coffee espresso latte cafe", "nescafe nescaf starbucks cappuccino", None), ("tea matcha", "teabag teapot", None),
+    ("burger hamburger", "mcdonald whopper bun", None), ("pizza", "domino", None), ("fries chips crisps", "", None), ("icecream gelato popsicle", "icelolly cone", None),
+    ("chocolate candy sweet", "cocoa kitkat lollipop", None), ("bakery bread pastry", "croissant toast donut cake bun", None),
+    ("beer lager", "heineken guinness corona pint", None), ("wine champagne cocktail whisky vodka gin", "cocktail absolut", None),
+    ("soda cola softdrink", "coca pepsi fanta sprite can", None), ("juice smoothie", "fruit lemon", None), ("milk dairy yogurt cheese", "", None),
+    ("restaurant food snack meal", "eating plate", "FOOD"),
+    ("shoe sneaker trainer footwear boot", "nike adidas converse puma sandal heel", None), ("sport gym fitness workout", "athlete training", "SPORT"),
+    ("football soccer", "goal pitch", None), ("tennis basketball golf swimming", "", None),
+    ("fashion clothing apparel saree kurta ethnic textile", "dress jacket denim fabric shirt", "FASH"), ("bag handbag luggage", "suitcase backpack", None), ("watch jewellery jewelry", "necklace diamond rolex ring bracelet earring pearl", None),
+    ("sunglasses eyewear glasses", "rayban lens", None),
+    ("car automotive suv ev electric_car vehicle", "porsche bmw mercedes audi volkswagen tyre headlight", "AUTO"), ("bike bicycle motorbike scooter", "motorcycle cyclist", None),
+    ("bank finance fintech loan credit insurance mutual fund investment stock", "money coin wallet bank credit_card piggy dollar invoice", None),
+    ("app software saas website startup crm b2b", "interface notification", "TECH"), ("phone smartphone mobile", "iphone samsung nokia", None), ("headphone earbud speaker audio", "earphone bud", None),
+    ("laptop computer tech gadget", "keyboard mouse intel", "TECH"), ("furniture sofa chair home interior", "ikea lamp", None),
+    ("travel airline flight hotel resort holiday", "airplane airlines emirates airport passport boarding suitcase", None), ("delivery courier logistics grocery", "parcel fedex dhl zomato", None),
+    ("school education learning university college nursery exam coaching tuition", "classroom student homework children university college school nursery", None), ("health hospital medical pharma medicine pharmacy chemist doctor clinic orthopaedic orthopedic knee nurse", "pill doctor lungs bandage hospital clinic", None),
+    ("charity ngo nonprofit fundraising awareness climate environment recycling sustainability", "ocean pollution plastic_waste extinction", None), ("pet dog cat", "puppy kitten", None), ("toy game gaming", "lego controller", None),
+    ("christmas xmas", "santa reindeer", None), ("diwali deepavali", "diya rangoli festival_of_lights", None), ("eid ramadan", "crescent", None),
+    ("easter halloween valentine", "", None), ("mother father", "", None), ("festival festive occasion", "christmas crescent diya", "OCC"), ("bulb lighting lamp", "lightbulb", None),
+    ("cookware pan pot kitchen appliance", "frying wok saucepan kettle oven", None), ("cleaning detergent laundry", "washing vacuum stain", None), ("toothpaste dental toothbrush dentist orthodontist", "teeth tooth", None), ("property estate building construction builder architect cement", "house_for_sale skyline brick apartment plaster real_estate", None),
+    ("hiring recruitment job career vacancy", "office interview boss resume workplace", None), ("wedding bride", "bride ring couple marriage", None),
+    ("spice masala rice grain farmer", "chilli pepper turmeric seed grain wheat", None), ("petrol fuel solar electricity energy", "battery charging bulb gauge", None),
+    ("security vpn cyber antivirus", "hacker password encrypted scam phishing lock", None), ("podcast radio", "headphone microphone listening", None),
+    ("election politics voting", "vote president ballot", None), ("baby nappy diaper", "newborn toddler cradle", None), ("condom contraception", "pregnancy sex", None),
+    ("book bookshop bookstore library newspaper magazine", "reading reader page", None), ("museum gallery exhibition", "sculpture painting mummy", None),
+    ("tax accountant accounting audit chartered bookkeeping", "calculator receipt deduction invoice", None), ("law lawyer legal attorney advocate", "gavel court judge", None),
+    ("pest mosquito cockroach insect termite repellent", "roach fly spray bug", None), ("plant gardening garden florist", "pot cactus seed leaf soil watering", None),
+    ("mechanic garage repair detailing", "engine dent spanner", None), ("coworking office workspace", "desk meeting_room boss colleague", None),
+    ("streaming ott", "netflix hotstar player_bar episode spotify", None), ("telecom broadband wifi internet network recharge", "vodafone airtel data router signal", None),
+    ("dating matrimony matrimonial matchmaking", "tinder bumble hinge marriage biodata match couple", None), ("hearing deaf", "ear loud listening", None),
+    ("cement steel concrete brick tile construction", "rebar mason wall", None), ("glue adhesive waterproofing", "bond stick fevicol", None),
+    ("namkeen farsan bhujia sev", "papdi makhana haldiram", None), ("biscuit cookie", "parle digestive wafer", None), ("blood organ donation donor", "transfusion heart kidney", None),
+    ("sankranti uttarayan pongal lohri kite", "til laddu", None), ("rakhi raksha bandhan", "brother sister sibling thread", None), ("holi", "gulal colour_powder water_gun", None),
+    ("ganesh ganpati ganesha chaturthi", "modak trunk", None), ("republic independence", "flag tricolour constitution", None),
+    ("metro subway train tram bus transit commute", "railway station platform underground tube commuter passenger seat grab_rail", None),
+]
+FILL = set("the a an and or of to for in on with by ad ads advert campaign post poster design creative idea brand launch social media style new".split())
+
+
+# words of a search phrase that say how it was searched, not what it was about
+HOW = set("clever witty idea copy copywriting print creative minimal award awarded india indian experimental 2026 direction art photography outdoor billboard new".split())
+
+
+def topic_of(ref):
+    """What a note was collected under: 'search:law-firm-accountant-tax-print-ad#Y141' -> law firm accountant tax."""
+    if not ref.startswith("search:"): return " "
+    return f" {' '.join(w for w in words_of(ref[7:].split('#')[0].replace('-', ' ')) if w not in FILL and w not in HOW)} "
+
+
+def stem(t):
+    if len(t) > 4 and t.endswith("ies"): return t[:-3] + "y"
+    if len(t) > 4 and re.search(r"(ss|x|z|ch|sh)es$", t): return t[:-2]
+    return t[:-1] if len(t) > 3 and t.endswith("s") and not re.search(r"(ss|us|is)$", t) else t
+
+
+SAME_WORD = {"saree": "sari", "deepavali": "diwali", "deepawali": "diwali", "jewelry": "jewellery", "chili": "chilli", "diaper": "nappy", "moisturizer": "moisturiser", "apartment": "flat", "commuter": "commute", "commuting": "commute"}
+
+
+def words_of(t): return [SAME_WORD.get(stem(w), stem(w)) for w in re.findall(r"[^\W_]+", re.sub(r"ice[ -]creams?", "icecream", (t or "").lower()))]
+
+
+def search(rows, query, limit=12, per_board=3):
+    """Returns (results, notes). Fewer, relevant results beat a full page: weak matches are dropped, not used as padding."""
+    terms = [w for w in dict.fromkeys(words_of(query)) if w not in FILL]
+    docs = [(f" {' '.join(words_of(r['note']))} ", f" {' '.join(words_of(r['title']))} ".replace(" pin page ", " ")) for r in rows]
+    docs = [(n.replace(" power bank ", " powerbank "), t, topic_of(r["ref"])) for r, (n, t) in zip(rows, docs)]
+    groups = {}  # one group per subject ("skincare" and "serum" are one), one per other word
+    for t in terms:
+        ids = [i for i, (names, _, _) in enumerate(SUBJECTS) if t in words_of(names)]
+        g = groups.setdefault(ids[0] if ids else t, {"terms": [], "same": set(), "name": set(), "codes": set(), "subject": bool(ids)})
+        g["terms"].append(t)
+        for i in ids:
+            g["same"] |= {stem(x) if "_" not in x else " ".join(stem(y) for y in x.split("_")) for x in SUBJECTS[i][1].split()}
+            g["name"] |= set(words_of(SUBJECTS[i][0])) - FILL
+            if SUBJECTS[i][2]: g["codes"].add(SUBJECTS[i][2])
+    groups = list(groups.values()); nsubj = sum(g["subject"] for g in groups)
+    hit = {t: 0 for t in terms}; scored = []
+    for r, (n, ti, top) in zip(rows, docs):
+        s, subj, full, exact, noted = 0.0, [], 0, False, False
+        trust = 1.0 if len(ti.split()) <= 12 else 0.5  # long titles are captions or auto-written blurbs that mention anything
+        for gi, g in enumerate(groups):
+            v, said = 0.0, 0
+            for t in g["terms"]:
+                w = 3.0 if f" {t} " in n else 2.0 * trust if f" {t} " in ti else 2.2 if f" {t} " in top else 0
+                hit[t] += bool(w); noted |= w == 3.0 and g["subject"]; said += bool(w); v = max(v, w)
+            v += 0.5 * max(0, said - 1)
+            # another name for the same trade ("charity" for "ngo") beats a thing seen near it ("ocean")
+            rel = 2.4 if any(f" {x} " in n for x in g["name"]) else 2.1 if any(f" {x} " in n for x in g["same"]) else 0.8 * trust if any(f" {x} " in ti for x in g["same"]) else 0
+            under = any(f" {x} " in top for x in g["name"])  # collected under this subject
+            if not v: v = max(rel, 2.2 if under else 0)
+            if g["codes"] & set(r["codes"]): v = 2.0 if 0 < v < 2 else v or 1.7  # tagged category + related word beats a stray word
+            s += v; full += v > 0
+            if g["subject"] and v >= 1.6: subj.append(gi)
+            exact |= (bool(said) or under) and v >= 2 and (g["subject"] or not nsubj)
+        if s and (subj or not nsubj): scored.append((s + 2 * (full == len(groups) and full > 1), r, subj, exact, noted))
+    if nsubj > 1:  # several subjects: the rarest one is the point of the query ("dog" in "dog food", "bank" in "bank app")
+        n_of = Counter(i for x in scored for i in x[2])
+        if n_of:
+            rare = min(n_of, key=n_of.get)
+            scored = [x for x in scored if rare in x[2]]
+    # related words and category tags are a fallback: they only appear when fewer than 3 pins name the subject itself
+    named = [x for x in scored if x[3]]
+    # (a title can mention anything, so at least 3 must say it in the hand-written note, or 6 in all)
+    if sum(x[4] for x in named) >= 3 or len(named) >= (6 if nsubj else 3): scored = named
+    related = {x[1]["ref"] for x in scored if not x[3]}
+    scored = [x[:2] for x in scored]
+    scored.sort(key=lambda x: -x[0])
+    if scored: scored = [x for x in scored if x[0] >= 0.3 * scored[0][0]]
+    missing = [t for t in terms if not hit[t]]
+    out = pick([r for _, r in scored], limit, per_board)
+    for r in out: r["related"] = r["ref"] in related
+    return out, len(scored), missing
+
+
+def pick(rows, limit, per_board):
+    c, out, notes = Counter(), [], set()
+    for r in rows:
+        if r["note"] in notes: continue  # near-identical frames of one series
+        notes.add(r["note"]); b = r["ref"].split("#")[0]
+        # a "search:" ref collects many people's pins, so the one-collector cap does not apply
+        if c[b] < per_board or b.startswith("search:"): c[b] += 1; out.append(r)
+        if len(out) >= limit: break
+    return out
+
+
+def read(p): return [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+
+def build(lib):
+    rows, seen = [], set()
+    ef = Path(lib) / "engines.json"
+    eng = json.loads(ef.read_text()) if ef.exists() else {}
+    for r in read(Path(lib) / "index.jsonl"):
+        if r["status"] != "shortlisted" or r["hash"] in seen: continue
+        seen.add(r["hash"])
+        rows.append({"ref": f"{r['board']}#{r['order']}", "url": r["pin_url"], "codes": [t for t in r["tags"] if t.isupper() or t == "3D"],
+                     "engine": eng.get(f"{r['board']}#{r['order']}"), "note": re.sub(r"\s*(â€”|â€¦)\s*", " ", r.get("note", "")), "title": r.get("title", "")[:90], "origin": r["origin"], "local": r["local"]})
+    KB.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
+    print(f"{len(rows)} pins -> {KB}")
+
+def board(rows, lib, out):
+    from PIL import Image, ImageDraw, ImageFont
+    try: f = ImageFont.truetype("arialbd.ttf", 26)
+    except OSError: f = ImageFont.load_default()
+    n, C = min(4, len(rows)), 440
+    s = Image.new("RGB", (n * (C + 8) + 8, -(-len(rows) // n) * (C + 8) + 8), "#1b1b1b"); d = ImageDraw.Draw(s)
+    for i, r in enumerate(rows):
+        x, y = 8 + i % n * (C + 8), 8 + i // n * (C + 8); p = Path(lib) / r["local"] if lib and r.get("local") else None
+        im = None
+        try:
+            if p and p.exists(): im = Image.open(p).convert("RGB")
+            elif r.get("image"): im = load_image(r["image"])
+        except Exception as e: print(f"no picture for {r['ref']}: {e.__class__.__name__}", file=sys.stderr)
+        if im: im.thumbnail((C, C)); s.paste(im, (x + (C - im.width) // 2, y + (C - im.height) // 2))
+        d.rectangle([x, y, x + 46, y + 34], fill="#ffde00"); d.text((x + 6, y + 2), str(i + 1), fill="#000", font=f)
+    s.save(out, quality=88); print("board ->", out)
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("query", nargs="?", default=""); a.add_argument("--codes", default=""); a.add_argument("--engine", choices=ENGINES)
+    a.add_argument("--limit", type=int, default=12); a.add_argument("--per-board", type=int, default=3)
+    a.add_argument("--lib"); a.add_argument("--board"); a.add_argument("--engines", action="store_true")
+    a.add_argument("--like", help="a sentence describing an idea or situation; ranks by meaning (related words count)")
+    a = a.parse_args()
+    if a.query == "build":
+        if not a.lib: sys.exit("build needs --lib <library folder>")
+        return build(a.lib)
+    if not KB.exists(): sys.exit("No shortlist yet. Run: pin_search.py build --lib <library folder>")
+    rows = read(KB) + (read(EXTRA) if EXTRA.exists() else [])
+    if a.engines:
+        for k, n in ENGINES.items(): print(f"{k:4} {n:40} {sum(r.get('engine') == k for r in rows):4}")
+        return
+    want = {c.strip().upper() for c in a.codes.split(",") if c.strip()}
+    rows = [r for r in rows if want <= set(r["codes"]) and (not a.engine or r.get("engine") == a.engine)]
+    if a.board and not a.lib:  # the first file's pictures live in the library, so only the second file can be drawn
+        rows = [r for r in rows if r.get("image")]
+        print(f"No --lib given: searching only the {len(rows)} references whose pictures load from the web.")
+    if a.like:
+        from semantic import build_idf, cosine, vector
+        idf = build_idf([r["note"] for r in rows]); q = vector(a.like, idf)
+        sc = sorted(((cosine(q, vector(r["note"], idf)), r) for r in rows), key=lambda x: -x[0])
+        out = [r for s, r in sc if s >= .12][:a.limit]; total, missing = len(out), []
+    elif a.query.strip():
+        out, total, missing = search(rows, a.query, a.limit, a.per_board)
+    else:
+        out, total, missing = pick(rows, a.limit, a.per_board), len(rows), []
+    print(f"{total} matches, showing {len(out)}")
+    if missing: print(f"No pin mentions: {', '.join(missing)}. {'These are related subjects; ' if out else ''}Search outside the library too.")
+    elif total < 4: print("Thin coverage: search outside the library too.")
+    raw = sum(r.get("checked") is False for r in out)
+    if raw: print(f"{raw} of these notes were written from a small picture and not checked again: open the link before you rely on a detail.")
+    for i, r in enumerate(out, 1): print(f"{i:2}. {r['ref']}{' (related)' if r.get('related') else ''} [{' '.join(r['codes'])}{' ' + r['engine'] if r.get('engine') else ''}] {r['note'][:130]}\n    {r['url'] or '(no pin link)'}")
+    if a.board and out: board(out, a.lib, a.board)
+
+if __name__ == "__main__": cli(main)

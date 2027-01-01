@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Blender kit: build a believable still life for an ad, without a photo or an image generator.
+
+Runs INSIDE Blender (tested on 5.3), from a scene file you write:
+  import sys; sys.path.insert(0, r"<SKILL>/scripts")
+  from blender_kit import *
+  start()
+  box("table", (-4,4), (-3,3), (-.2,0), mat("oak", (.35,.2,.1), .5))
+  lathe("cup", CUP, mat("glaze", (.8,.2,.1), .15), at=(0,0,0))      # any round object from a profile
+  area((-4,-3,5), (50,0,-50), 3, 500, (1,.9,.8))                    # rotation in degrees, power in watts
+  camera(width=5.5, height=2.2, shift_y=.2)
+  shoot(1080, 1350, "designs/plate.png", samples=160)
+Run:  "<blender.exe>" -b --factory-startup -P designs/scene.py
+Windows path: C:/Program Files/Blender Foundation/Blender <version>/blender.exe
+
+Units: think of 1 unit as ~5 cm. x = right, y = away from the camera, z = up; objects stand on z = 0.
+Blender's lens maths reads units as metres, so depth of field is 20x too weak for that 5 cm scale: to blur a
+foreground pole or far city lights into discs use fstop .3-.5 (focus on the subject's distance).
+Draft at half size with samples=48 first (seconds on a GPU). Set type in HTML over the render, not in 3D;
+labels on objects are the exception: render a label PNG and wrap it with label(), or lay printed paper with paper().
+Metal and glass only show what is around them: in an empty scene they melt into the wall. Add a dark and a
+light card (a thin box out of frame on each side) so their edges get a line.
+A flat object seen from above or a wall panel: lay it on z = 0 and use camera(tilt=90, height=0); lathes then face you.
+Carousel panorama: 6 units per slide, camera(width=6*slides, distance=170) so objects at the ends don't lean.
+A lathe profile with few points renders as facets; round it (Chaikin, 3 turns) and keep the foot crisp.
+Glowing parts: AgX bleaches strong emission to pastel, so keep Emission_Strength under 1 over a dark base colour.
+Brushed metal: noise stretched about 1:130 into bump and roughness.
+"""
+import math
+import os
+import sys
+
+try:
+    import bmesh
+    import bpy
+    from mathutils import Vector
+except ImportError:
+    print(__doc__)
+    raise SystemExit(0 if {"-h", "--help"} & set(sys.argv) else 2)
+
+CUP = [(0, 0), (.45, 0), (.5, .04), (.62, 1.1), (.6, 1.12), (.57, 1.1), (.46, .1), (0, .09)]
+
+
+def start():
+    """Empty the scene. Call first."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def _bsdf(m):
+    return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+
+def mat(name, colour, rough=.5, **inputs):
+    """Material. colour is linear RGB 0-1; extra inputs by name with _ for spaces, e.g. Metallic=1, Coat_Weight=.5."""
+    m = bpy.data.materials.new(name)
+    if not m.node_tree:
+        m.use_nodes = True
+    p = _bsdf(m)
+    p.inputs["Base Color"].default_value = (*colour, 1)
+    p.inputs["Roughness"].default_value = rough
+    for k, v in inputs.items():
+        p.inputs[k.replace("_", " ")].default_value = v
+    return m
+
+
+def glass(name="glass", tint=(1, 1, 1), rough=0.0, ior=1.5):
+    """Clear glass. Give vessels real wall thickness (outer + inner profile) or it looks like a bubble."""
+    return mat(name, tint, rough, Transmission_Weight=1, IOR=ior)
+
+
+def bump(m, scale=15, strength=.4, distance=.03, detail=6):
+    """Uneven surface (cloth, sponge, plaster, skin of fruit). Nothing real is perfectly smooth."""
+    t = m.node_tree
+    n, b, c = (t.nodes.new(x) for x in ("ShaderNodeTexNoise", "ShaderNodeBump", "ShaderNodeTexCoord"))
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    b.inputs["Strength"].default_value = strength
+    b.inputs["Distance"].default_value = distance
+    t.links.new(c.outputs["Object"], n.inputs["Vector"])
+    t.links.new(n.outputs[0], b.inputs["Height"])
+    t.links.new(b.outputs[0], _bsdf(m).inputs["Normal"])
+    return m
+
+
+def mesh(name, verts, faces, m, smooth=False, bevel=0):
+    """Object from raw vertices and faces."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    b = bmesh.new()
+    b.from_mesh(me)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    b.to_mesh(me)
+    b.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+    if smooth:
+        for f in me.polygons:
+            f.use_smooth = True
+        me.set_sharp_from_angle(angle=math.radians(35))
+    if bevel:
+        mod = o.modifiers.new("bevel", "BEVEL")
+        mod.width, mod.segments, mod.limit_method = bevel, 5, "ANGLE"
+    return o
+
+
+def box(name, x, y, z, m, bevel=.03):
+    """Box from (min, max) pairs. Keep a bevel: a perfectly sharp edge catches no light and looks fake."""
+    v = [(a, b, c) for a in x for b in y for c in z]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return mesh(name, v, f, m, bevel=bevel)
+
+
+def lathe(name, profile, m, at=(0, 0, 0), start_deg=0, end_deg=360, cut=None, segments=160):
+    """Spin a profile [(radius, height), ...]. Stop short of 360 for a cut object; cut = material of the cut faces."""
+    full = abs(end_deg - start_deg) >= 360
+    a0, a1, n = math.radians(start_deg), math.radians(end_deg), len(profile)
+    rings = segments if full else segments + 1
+    v, f = [], []
+    for i in range(rings):
+        t = a0 + (a1 - a0) * i / segments
+        v += [(at[0] + r * math.cos(t), at[1] + r * math.sin(t), at[2] + h) for r, h in profile]
+    for i in range(segments):
+        j = (i + 1) % rings
+        f += [(i * n + q, j * n + q, j * n + q + 1, i * n + q + 1) for q in range(n - 1)]
+    if not full:
+        f += [tuple(range(n)), tuple(range((rings - 1) * n + n - 1, (rings - 1) * n - 1, -1))]
+    o = mesh(name, v, f, m, smooth=True)
+    if not full:
+        o.data.materials.append(cut or m)
+        for p in o.data.polygons:
+            if len(p.vertices) > 4 or (n <= 4 and p.index >= len(o.data.polygons) - 2):
+                p.material_index, p.use_smooth = 1, False
+    return o
+
+
+def label(image, radius, z, height, width, at=(0, 0, 0), rough=.75):
+    """Wrap a PNG around a cylinder, facing the camera. Match width:height to the PNG or the type will stretch."""
+    m = mat("label", (1, 1, 1), rough)
+    t = m.node_tree
+    tex = t.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(os.path.abspath(str(image)))
+    t.links.new(tex.outputs[0], _bsdf(m).inputs["Base Color"])
+    seg, span, v, f = 48, width / radius, [], []
+    for i in range(seg + 1):
+        a = -math.pi / 2 - span / 2 + span * i / seg
+        x, y = at[0] + radius * math.cos(a), at[1] + radius * math.sin(a)
+        v += [(x, y, at[2] + z), (x, y, at[2] + z + height)]
+    f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(seg)]
+    me = bpy.data.meshes.new("label")
+    me.from_pydata(v, [], f)
+    uv = me.uv_layers.new()
+    for p in me.polygons:
+        p.use_smooth = True
+        for li, vi in zip(p.loop_indices, p.vertices):
+            uv.data[li].uv = ((vi // 2) / seg, vi % 2)
+    me.materials.append(m)
+    o = bpy.data.objects.new("label", me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def paper(image, w, h, at=(0, 0, 0), rot=0, bend=None, res=48, thick=.004, rough=.8, colour=(1, 1, 1), alpha=False):
+    """A printed sheet lying flat (a page, ticket, note, receipt). image: PNG mapped across it, or None for blank.
+    w, h: size in units (match the PNG's ratio). rot: turn about z in degrees. bend(u, v) -> lift in units,
+    u and v from 0 to 1 across the sheet (a book page: lambda u, v: .3 * (1 - u) ** 2 for a rise into the gutter).
+    alpha=True cuts the sheet to the PNG's transparent edge (a leaf, a torn note); use thick=0 with it.
+    Lay it a hair above what it rests on (z + .002) so the two don't flicker."""
+    m = mat("paper", colour, rough)
+    if image:
+        t = m.node_tree
+        tex = t.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(os.path.abspath(str(image)))
+        t.links.new(tex.outputs[0], _bsdf(m).inputs["Base Color"])
+        if alpha:
+            t.links.new(tex.outputs["Alpha"], _bsdf(m).inputs["Alpha"])
+    c, sn = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    v, f = [], []
+    for j in range(res + 1):
+        for i in range(res + 1):
+            u, vv = i / res, j / res
+            x, y = (u - .5) * w, (vv - .5) * h
+            v.append((at[0] + x * c - y * sn, at[1] + x * sn + y * c, at[2] + (bend(u, vv) if bend else 0)))
+    for j in range(res):
+        for i in range(res):
+            k = j * (res + 1) + i
+            f.append((k, k + 1, k + res + 2, k + res + 1))
+    me = bpy.data.meshes.new("paper")
+    me.from_pydata(v, [], f)
+    uv = me.uv_layers.new()
+    for p in me.polygons:
+        p.use_smooth = True
+        for li, vi in zip(p.loop_indices, p.vertices):
+            uv.data[li].uv = ((vi % (res + 1)) / res, (vi // (res + 1)) / res)
+    me.materials.append(m)
+    o = bpy.data.objects.new("paper", me)
+    bpy.context.scene.collection.objects.link(o)
+    if thick:
+        sol = o.modifiers.new("thickness", "SOLIDIFY")
+        sol.thickness, sol.offset = thick, -1
+    return o
+
+
+def area(at, rotation, size, watts, colour=(1, 1, 1), size_y=None):
+    """Soft rectangular light, invisible to the camera. rotation in degrees; (0,0,0) points straight down."""
+    d = bpy.data.lights.new("area", "AREA")
+    d.energy, d.color, d.shape, d.size, d.size_y = watts, colour, "RECTANGLE", size, size_y or size
+    o = bpy.data.objects.new("area", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location, o.rotation_euler = at, [math.radians(a) for a in rotation]
+    o.visible_camera = False
+    return o
+
+
+def ambient(colour=(.6, .65, .7), strength=.2):
+    """Fill from everywhere. Keep it low: light needs a direction."""
+    w = bpy.data.worlds.new("world")
+    bpy.context.scene.world = w
+    if not w.node_tree:
+        w.use_nodes = True
+    n = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND")
+    n.inputs[0].default_value, n.inputs[1].default_value = (*colour, 1), strength
+
+
+def camera(width=6, height=2, distance=15, tilt=0, shift_y=0, fstop=1.4, focus=None):
+    """Eye-level camera; width = how many units the frame shows. shift_y > 0 moves objects DOWN the frame
+    and keeps verticals straight (a view camera's rise). tilt in degrees looks down on the scene."""
+    d = bpy.data.cameras.new("camera")
+    o = bpy.data.objects.new("camera", d)
+    s = bpy.context.scene
+    s.collection.objects.link(o)
+    s.camera = o
+    t = math.radians(tilt)
+    o.location = Vector((0, -distance * math.cos(t), height + distance * math.sin(t)))
+    o.rotation_euler = (math.pi / 2 - t, 0, 0)
+    d.sensor_fit, d.sensor_width, d.lens, d.shift_y = "HORIZONTAL", 36, 36 * distance / width, shift_y
+    d.dof.use_dof, d.dof.focus_distance, d.dof.aperture_fstop = True, focus or distance, fstop
+    return o
+
+
+def shoot(width, height, out, samples=160, look="AgX - Medium High Contrast", exposure=0, view="AgX"):
+    """Render with Cycles, on the GPU when there is one. view="Standard" keeps printed graphics (a card, a sign)
+    at their own colours; AgX greys and lifts them. Standard clips bright light, so lower the lamps or exposure."""
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    pref = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            pref.compute_device_type = kind
+            pref.get_devices()
+            gpus = [d for d in pref.devices if d.type == kind]
+            if gpus:
+                for d in pref.devices:
+                    d.use = d.type == kind
+                s.cycles.device = "GPU"
+                break
+        except Exception:
+            continue
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces, s.cycles.transmission_bounces = samples, True, 14, 12
+    s.view_settings.view_transform, s.view_settings.exposure = view, exposure
+    s.view_settings.look = look if view == "AgX" else "None"
+    s.render.resolution_x, s.render.resolution_y = width, height
+    s.render.filepath = os.path.abspath(str(out))
+    bpy.ops.render.render(write_still=True)

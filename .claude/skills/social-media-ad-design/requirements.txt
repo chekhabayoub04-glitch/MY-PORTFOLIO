@@ -1,0 +1,5 @@
+Pillow>=10.0
+numpy>=1.24
+playwright>=1.40
+# optional, for concept_check --embed (multilingual meaning match; the model must already be downloaded):
+# sentence-transformers

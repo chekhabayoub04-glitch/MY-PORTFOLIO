@@ -1,0 +1,12 @@
+<!-- Hand-drawn line for flat SVG drawings (tested on the Saaf job, 16 Dec 2026).
+     Wrap the drawing, not the type, in <g filter="url(#hand)">. scale 3 at 1080 px = a slight pen wobble;
+     6 looks scratchy; above 8 lines break. Change seed per execution so the wobble differs.
+     The grain layer goes above the drawing and below the type (multiply, about 20%). Check text contrast after. -->
+<defs>
+  <filter id="hand" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs>
+<!-- grain: a div after the drawing, before the text -->
+<div style="position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;background:url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .6 0%27/%3E%3C/filter%3E%3Crect width=%27300%27 height=%27300%27 filter=%27url(%23g)%27/%3E%3C/svg%3E&quot;)"></div>
